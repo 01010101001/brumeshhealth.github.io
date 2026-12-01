@@ -80,7 +80,7 @@ def fetch_json(endpoint: str, params: dict | None = None, timeout: int = 20):
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "BrusselsMeshHealthMonitor/2.4",
+            "User-Agent": "BrusselsMeshHealthMonitor/2.6",
             "Accept": "application/json",
         },
     )
@@ -365,7 +365,9 @@ def collect_and_score():
         advert_cnt = float(get_first(rpt, ("advert_count", "advertCount")) or 0)
         recent_hops = float(hop_counts.get(pk, 0) + hop_counts.get(prefix, 0))
         traffic = max(relay_24h, relay_1h * 12.0, advert_cnt) + recent_hops
-        weight = 1.0 + math.log2(1.0 + traffic)
+
+        # Sublinear power curve so high-volume backbone nodes dominate over low-traffic nodes
+        weight = 1.0 + 0.15 * (max(0.0, traffic) ** 0.65)
 
         sampled_obs_heard = len(observer_sets.get(pk, set()) | observer_sets.get(prefix, set()))
         if sampled_obs_heard > 0:
@@ -447,7 +449,7 @@ def collect_and_score():
 
     # Filter to genuinely notable / material events only
     weights = [r["weight"] for r in repeater_rows]
-    high_impact_cutoff = max(9.0, statistics.quantiles(weights, n=4)[2]) if len(weights) >= 4 else 9.0
+    high_impact_cutoff = max(12.0, statistics.quantiles(weights, n=4)[2]) if len(weights) >= 4 else 12.0
 
     drivers = []
     down_meaningful = [
@@ -668,27 +670,32 @@ def render_score_gauge(score: float, prev_score: float | None) -> str:
         tone_cls = "bad"
         label = "Critical"
 
-    r = 76
+    r = 92
     arc_len = math.pi * r
     filled_len = (clamped / 100.0) * arc_len
     delta_html = fmt_delta(score, prev_score)
 
     return f"""
     <div class="gauge-box {tone_cls}">
-      <svg viewBox="0 0 200 116" class="gauge-svg" role="img" aria-label="Composite Health Score {score} out of 100">
-        <defs>
-          <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="{stroke_color}" stop-opacity="0.75"/>
-            <stop offset="100%" stop-color="{stroke_color}" stop-opacity="1"/>
-          </linearGradient>
-        </defs>
-        <path d="M 24 98 A {r} {r} 0 0 1 176 98" fill="none" stroke="#334155" stroke-width="16" stroke-linecap="round"/>
-        <path d="M 24 98 A {r} {r} 0 0 1 176 98" fill="none" stroke="url(#gaugeGrad)" stroke-width="16" stroke-linecap="round"
-              stroke-dasharray="{filled_len:.2f} {arc_len:.2f}"/>
-        <text x="100" y="74" text-anchor="middle" class="gauge-value">{score}</text>
-        <text x="100" y="96" text-anchor="middle" class="gauge-sub">/ 100 · {label}</text>
-      </svg>
-      <div class="gauge-delta">{delta_html}</div>
+      <div class="gauge-header-row">
+        <span class="gauge-kicker">COMPOSITE HEALTH SCORE</span>
+        {delta_html}
+      </div>
+      <div class="gauge-main-row">
+        <svg viewBox="0 0 228 118" class="gauge-svg" role="img" aria-label="Composite Health Score {score} out of 100">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="{stroke_color}" stop-opacity="0.75"/>
+              <stop offset="100%" stop-color="{stroke_color}" stop-opacity="1"/>
+            </linearGradient>
+          </defs>
+          <path d="M 22 104 A {r} {r} 0 0 1 206 104" fill="none" stroke="#334155" stroke-width="18" stroke-linecap="round"/>
+          <path d="M 22 104 A {r} {r} 0 0 1 206 104" fill="none" stroke="url(#gaugeGrad)" stroke-width="18" stroke-linecap="round"
+                stroke-dasharray="{filled_len:.2f} {arc_len:.2f}"/>
+          <text x="114" y="78" text-anchor="middle" class="gauge-value">{score}</text>
+          <text x="114" y="101" text-anchor="middle" class="gauge-sub">/ 100 · {label}</text>
+        </svg>
+      </div>
     </div>
     """
 
@@ -762,15 +769,19 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
   body {{ font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }}
   .container {{ max-width: 1100px; margin: 0 auto; }}
   .disclaimer {{ background: #422006; border: 1px solid #f59e0b; color: #fde68a; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 0.95rem; font-weight: 500; }}
-  .header {{ display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 16px; margin-bottom: 24px; gap: 20px; flex-wrap: wrap; }}
-  .gauge-box {{ background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 12px 18px 10px; text-align: center; min-width: 215px; }}
-  .gauge-box.good {{ border-color: rgba(52, 211, 153, 0.45); }}
-  .gauge-box.warn {{ border-color: rgba(251, 191, 36, 0.45); }}
-  .gauge-box.bad  {{ border-color: rgba(248, 113, 113, 0.45); }}
-  .gauge-svg {{ width: 190px; height: 110px; display: block; margin: 0 auto; }}
-  .gauge-value {{ fill: #f8fafc; font-size: 32px; font-weight: 800; }}
-  .gauge-sub {{ fill: #94a3b8; font-size: 12px; font-weight: 600; }}
-  .gauge-delta {{ margin-top: 2px; font-size: 0.85rem; }}
+  .header {{ display: flex; justify-content: space-between; align-items: stretch; border-bottom: 1px solid #1e293b; padding-bottom: 20px; margin-bottom: 24px; gap: 24px; flex-wrap: wrap; }}
+  .header-meta {{ flex: 1 1 340px; display: flex; flex-direction: column; justify-content: center; }}
+  .gauge-box {{ flex: 1.35 1 420px; max-width: 540px; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 14px 22px 12px; display: flex; flex-direction: column; justify-content: space-between; }}
+  .gauge-box.good {{ border-color: rgba(52, 211, 153, 0.5); box-shadow: 0 0 28px rgba(52, 211, 153, 0.08); }}
+  .gauge-box.warn {{ border-color: rgba(251, 191, 36, 0.5); box-shadow: 0 0 28px rgba(251, 191, 36, 0.08); }}
+  .gauge-box.bad  {{ border-color: rgba(248, 113, 113, 0.5); box-shadow: 0 0 28px rgba(248, 113, 113, 0.08); }}
+  .gauge-header-row {{ display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }}
+  .gauge-kicker {{ font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; color: #94a3b8; }}
+  .gauge-main-row {{ display: flex; align-items: center; justify-content: center; }}
+  .gauge-svg {{ width: 100%; max-width: 340px; height: 124px; display: block; margin: 0 auto; }}
+  .gauge-value {{ fill: #f8fafc; font-size: 36px; font-weight: 800; }}
+  .gauge-sub {{ fill: #94a3b8; font-size: 13px; font-weight: 600; }}
+  .gauge-delta {{ font-size: 0.88rem; }}
   .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }}
   .card {{ background: #1e293b; border-radius: 10px; padding: 16px; }}
   .card h3 {{ margin: 0 0 8px; font-size: 0.9rem; color: #94a3b8; text-transform: uppercase; }}
@@ -817,7 +828,7 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
   </div>
 
   <div class="header">
-    <div>
+    <div class="header-meta">
       <h1>Brussels MeshCore Composite Health Index</h1>
       <p>Source: <code>analyzer.on8ar.eu</code> · Radius: {MAX_RADIUS_KM} km · Run UTC: {html_lib.escape(metrics['timestamp'])} · EU Advert Grace: {STALE_THRESHOLD_H}h ({EU_ADVERT_INTERVAL_H}h nominal)</p>
     </div>
@@ -851,7 +862,7 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
     <summary>How the Total Score Is Calculated (0–100)</summary>
     <div class="methodology-body">
       <p>
-        The composite score is the sum of four weighted pillars covering Brussels repeaters and observers within a <strong>{MAX_RADIUS_KM} km</strong> radius of central Brussels. Repeaters are classified using the European <strong>{EU_ADVERT_INTERVAL_H}h</strong> advert cadence: <strong>Healthy</strong> (&le;{STALE_THRESHOLD_H}h = 1.0), <strong>Stale</strong> ({STALE_THRESHOLD_H}–{DOWN_THRESHOLD_H}h = 0.5), and <strong>Down</strong> (&gt;{DOWN_THRESHOLD_H}h = 0.0), and each repeater is weighted by <code>1 + log2(1 + traffic)</code> so high-traffic nodes have greater influence.
+        The composite score is the sum of four weighted pillars covering Brussels repeaters and observers within a <strong>{MAX_RADIUS_KM} km</strong> radius of central Brussels. Repeaters are classified using the European <strong>{EU_ADVERT_INTERVAL_H}h</strong> advert cadence: <strong>Healthy</strong> (&le;{STALE_THRESHOLD_H}h = 1.0), <strong>Stale</strong> ({STALE_THRESHOLD_H}–{DOWN_THRESHOLD_H}h = 0.5), and <strong>Down</strong> (&gt;{DOWN_THRESHOLD_H}h = 0.0), and each repeater is weighted by <code>1 + 0.15 * (traffic ** 0.65)</code> so high-traffic backbone nodes dominate over quiet or idle nodes.
       </p>
       <ul>
         <li><strong>Weighted Repeater Availability (0–40 pts):</strong> Traffic-weighted average of repeater availability factors (<code>1.0</code> Healthy, <code>0.5</code> Stale, <code>0.0</code> Down) multiplied by 40.</li>
