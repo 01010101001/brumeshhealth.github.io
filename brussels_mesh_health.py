@@ -80,7 +80,7 @@ def fetch_json(endpoint: str, params: dict | None = None, timeout: int = 20):
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "BrusselsMeshHealthMonitor/2.3",
+            "User-Agent": "BrusselsMeshHealthMonitor/2.4",
             "Accept": "application/json",
         },
     )
@@ -400,7 +400,7 @@ def collect_and_score():
     avail_ratio = (weighted_avail_sum / total_weight) if total_weight > 0 else 0.0
     score_availability = round(avail_ratio * 40.0, 2)
 
-    # --- Pillar 2: Reachability & Observer Coverage (25 pts) ---
+    # --- Pillar 2: Reachability & Observer Coverage (20 pts) ---
     active_bru_obs = 0
     for o in bru_observers:
         obs_dt = parse_timestamp(
@@ -418,10 +418,10 @@ def collect_and_score():
     obs_uptime_ratio = (active_bru_obs / len(bru_observers)) if bru_observers else 0.5
     if known_obs_count_repeaters > 0 and bru_repeaters:
         redundancy_ratio = redundant_repeaters / len(bru_repeaters)
-        score_reachability = round((0.6 * redundancy_ratio + 0.4 * obs_uptime_ratio) * 25.0, 2)
+        score_reachability = round((0.6 * redundancy_ratio + 0.4 * obs_uptime_ratio) * 20.0, 2)
     else:
         redundancy_ratio = None
-        score_reachability = round(obs_uptime_ratio * 25.0, 2)
+        score_reachability = round(obs_uptime_ratio * 20.0, 2)
 
     # --- Pillar 3: Packet Volume & Continuity (20 pts) ---
     packets_1h = int(
@@ -436,12 +436,12 @@ def collect_and_score():
     flow_ratio = min(packets_1h / hourly_expected, 1.25) / 1.25
     score_volume = round(flow_ratio * 20.0, 2)
 
-    # --- Pillar 4: RF & Path Quality (15 pts) ---
+    # --- Pillar 4: RF & Path Quality (20 pts) ---
     median_snr = round(statistics.median(snr_values), 2) if snr_values else 0.0
     avg_hops = round(statistics.mean(hop_lengths), 2) if hop_lengths else 0.0
     snr_norm = max(0.0, min(1.0, (median_snr + 12.0) / 22.0)) if snr_values else 0.5
     hop_norm = 1.0 if avg_hops <= 3.0 else max(0.3, 1.0 - (avg_hops - 3.0) * 0.15)
-    score_rf = round((0.7 * snr_norm + 0.3 * hop_norm) * 15.0, 2)
+    score_rf = round((0.7 * snr_norm + 0.3 * hop_norm) * 20.0, 2)
 
     composite_score = round(score_availability + score_reachability + score_volume + score_rf, 1)
 
@@ -832,7 +832,7 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
     </div>
     <div class="card">
       <h3>Reachability &amp; Observers</h3>
-      <div class="val">{metrics['score_reachability']} / 25 {fmt_delta(metrics['score_reachability'], prev_run['score_reachability'] if prev_run else None)}</div>
+      <div class="val">{metrics['score_reachability']} / 20 {fmt_delta(metrics['score_reachability'], prev_run['score_reachability'] if prev_run else None)}</div>
       <p>{metrics['active_observers']}/{metrics['total_observers']} BRU observers online</p>
     </div>
     <div class="card">
@@ -842,7 +842,7 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
     </div>
     <div class="card">
       <h3>RF &amp; Path Efficiency</h3>
-      <div class="val">{metrics['score_rf']} / 15 {fmt_delta(metrics['score_rf'], prev_run['score_rf'] if prev_run else None)}</div>
+      <div class="val">{metrics['score_rf']} / 20 {fmt_delta(metrics['score_rf'], prev_run['score_rf'] if prev_run else None)}</div>
       <p>Median SNR: {metrics['median_snr']} dB · Avg hops: {metrics['avg_hops']}</p>
     </div>
   </div>
@@ -855,9 +855,9 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
       </p>
       <ul>
         <li><strong>Weighted Repeater Availability (0–40 pts):</strong> Traffic-weighted average of repeater availability factors (<code>1.0</code> Healthy, <code>0.5</code> Stale, <code>0.0</code> Down) multiplied by 40.</li>
-        <li><strong>Reachability &amp; Observers (0–25 pts):</strong> When per-repeater observer counts are available, 60% share of repeaters heard by &ge;2 observers plus 40% share of active Brussels observers; if observer-per-repeater telemetry is absent in the API payload, falls back to active Brussels observer share, multiplied by 25.</li>
+        <li><strong>Reachability &amp; Observers (0–20 pts):</strong> When per-repeater observer counts are available, 60% share of repeaters heard by &ge;2 observers plus 40% share of active Brussels observers; if observer-per-repeater telemetry is absent in the API payload, falls back to active Brussels observer share, multiplied by 20.</li>
         <li><strong>Packet Volume &amp; Flow (0–20 pts):</strong> Ratio of 1-hour packet volume to the 24-hour hourly average (capped at 1.25&times; baseline), multiplied by 20.</li>
-        <li><strong>RF &amp; Path Efficiency (0–15 pts):</strong> 70% normalized median SNR (mapped from -12 dB to +10 dB) plus 30% hop-count efficiency (full credit up to 3 average hops, gently penalized above 3 hops), multiplied by 15.</li>
+        <li><strong>RF &amp; Path Efficiency (0–20 pts):</strong> 70% normalized median SNR (mapped from -12 dB to +10 dB) plus 30% hop-count efficiency (full credit up to 3 average hops, gently penalized above 3 hops), multiplied by 20.</li>
       </ul>
     </div>
   </details>
