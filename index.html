@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brussels MeshCore Health Index</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
+  .container { max-width: 1100px; margin: 0 auto; }
+  .disclaimer { background: #422006; border: 1px solid #f59e0b; color: #fde68a; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 0.95rem; font-weight: 500; }
+  .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 16px; margin-bottom: 24px; gap: 20px; flex-wrap: wrap; }
+  .gauge-box { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 12px 18px 10px; text-align: center; min-width: 215px; }
+  .gauge-box.good { border-color: rgba(52, 211, 153, 0.45); }
+  .gauge-box.warn { border-color: rgba(251, 191, 36, 0.45); }
+  .gauge-box.bad  { border-color: rgba(248, 113, 113, 0.45); }
+  .gauge-svg { width: 190px; height: 110px; display: block; margin: 0 auto; }
+  .gauge-value { fill: #f8fafc; font-size: 32px; font-weight: 800; }
+  .gauge-sub { fill: #94a3b8; font-size: 12px; font-weight: 600; }
+  .gauge-delta { margin-top: 2px; font-size: 0.85rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .card { background: #1e293b; border-radius: 10px; padding: 16px; }
+  .card h3 { margin: 0 0 8px; font-size: 0.9rem; color: #94a3b8; text-transform: uppercase; }
+  .card .val { font-size: 1.7rem; font-weight: 700; }
+  .delta { font-size: 0.85rem; margin-left: 8px; }
+  .up { color: #4ade80; } .down { color: #f87171; } .neutral { color: #94a3b8; }
+  .drivers { list-style: none; padding: 0; margin: 0 0 24px; }
+  .drivers li { padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; background: #1e293b; border-left: 4px solid #38bdf8; }
+  .drivers li.driver-negative { border-left-color: #f87171; }
+  .drivers li.driver-warning { border-left-color: #fbbf24; }
+  .drivers li.driver-positive { border-left-color: #4ade80; }
+  details.methodology { background: #1e293b; border-radius: 10px; margin-bottom: 24px; border: 1px solid #334155; }
+  details.methodology summary { list-style: none; cursor: pointer; padding: 14px 18px; font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; justify-content: space-between; user-select: none; }
+  details.methodology summary::-webkit-details-marker { display: none; }
+  details.methodology summary::after { content: "▾"; color: #94a3b8; font-size: 1rem; transition: transform 0.2s ease; }
+  details.methodology[open] summary::after { transform: rotate(180deg); }
+  details.methodology summary:hover { color: #38bdf8; }
+  .methodology-body { padding: 0 20px 18px; border-top: 1px solid #334155; }
+  .methodology-body p { color: #cbd5e1; line-height: 1.5; margin: 14px 0 12px; }
+  .methodology-body ul { margin: 0; padding-left: 20px; color: #cbd5e1; line-height: 1.6; }
+  .methodology-body li { margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #334155; }
+  th { background: #0f172a; color: #94a3b8; font-size: 0.85rem; user-select: none; }
+  th.sortable { cursor: pointer; transition: color 0.15s ease, background 0.15s ease; }
+  th.sortable:hover { color: #f8fafc; background: #162033; }
+  th.sortable::after { content: " ↕"; opacity: 0.45; font-size: 0.75rem; }
+  th.sortable.asc::after { content: " ▲"; opacity: 1; color: #38bdf8; }
+  th.sortable.desc::after { content: " ▼"; opacity: 1; color: #38bdf8; }
+  a.node-link { color: #38bdf8; font-weight: 700; text-decoration: none; }
+  a.node-link:hover { text-decoration: underline; color: #7dd3fc; }
+  .pill { padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+  .pill.healthy { background: #065f46; color: #6ee7b7; }
+  .pill.stale { background: #92400e; color: #fde68a; }
+  .pill.down { background: #991b1b; color: #fecaca; }
+  .mono { font-family: monospace; font-size: 0.8rem; color: #94a3b8; }
+  .sparkline { width: 100%; height: 150px; background: #1e293b; border-radius: 10px; margin-bottom: 24px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="disclaimer">
+    ⚠️ Disclaimer: This is AI slop and should be taken with a grain of sand.
+  </div>
+
+  <div class="header">
+    <div>
+      <h1>Brussels MeshCore Composite Health Index</h1>
+      <p>Source: <code>analyzer.on8ar.eu</code> · Radius: 18.0 km · Run UTC: 2026-12-01T13:34:28.448176+00:00 · EU Advert Grace: 50.0h (47.0h nominal)</p>
+    </div>
+    
+    <div class="gauge-box good">
+      <svg viewBox="0 0 200 116" class="gauge-svg" role="img" aria-label="Composite Health Score 85.8 out of 100">
+        <defs>
+          <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#34d399" stop-opacity="0.75"/>
+            <stop offset="100%" stop-color="#34d399" stop-opacity="1"/>
+          </linearGradient>
+        </defs>
+        <path d="M 24 98 A 76 76 0 0 1 176 98" fill="none" stroke="#334155" stroke-width="16" stroke-linecap="round"/>
+        <path d="M 24 98 A 76 76 0 0 1 176 98" fill="none" stroke="url(#gaugeGrad)" stroke-width="16" stroke-linecap="round"
+              stroke-dasharray="204.86 238.76"/>
+        <text x="100" y="74" text-anchor="middle" class="gauge-value">85.8</text>
+        <text x="100" y="96" text-anchor="middle" class="gauge-sub">/ 100 · Healthy</text>
+      </svg>
+      <div class="gauge-delta"><span class="delta down">▼ -2.6</span></div>
+    </div>
+    
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Weighted Repeater Availability</h3>
+      <div class="val">36.75 / 40 <span class="delta up">▲ +0.01</span></div>
+      <p>58 healthy · 2 stale · 5 down</p>
+    </div>
+    <div class="card">
+      <h3>Reachability &amp; Observers</h3>
+      <div class="val">22.14 / 25 <span class="delta neutral">■ 0</span></div>
+      <p>5/7 BRU observers online</p>
+    </div>
+    <div class="card">
+      <h3>Packet Volume &amp; Flow</h3>
+      <div class="val">16.01 / 20 <span class="delta down">▼ -2.48</span></div>
+      <p>9439 pkts (1h) · 226437 pkts (24h)</p>
+    </div>
+    <div class="card">
+      <h3>RF &amp; Path Efficiency</h3>
+      <div class="val">10.9 / 15 <span class="delta down">▼ -0.09</span></div>
+      <p>Median SNR: 8.0 dB · Avg hops: 9.86</p>
+    </div>
+  </div>
+
+  <details class="methodology">
+    <summary>How the Total Score Is Calculated (0–100)</summary>
+    <div class="methodology-body">
+      <p>
+        The composite score is the sum of four weighted pillars covering Brussels repeaters and observers within a <strong>18.0 km</strong> radius of central Brussels. Repeaters are classified using the European <strong>47.0h</strong> advert cadence: <strong>Healthy</strong> (&le;50.0h = 1.0), <strong>Stale</strong> (50.0–72.0h = 0.5), and <strong>Down</strong> (&gt;72.0h = 0.0), and each repeater is weighted by <code>1 + log2(1 + traffic)</code> so high-traffic nodes have greater influence.
+      </p>
+      <ul>
+        <li><strong>Weighted Repeater Availability (0–40 pts):</strong> Traffic-weighted average of repeater availability factors (<code>1.0</code> Healthy, <code>0.5</code> Stale, <code>0.0</code> Down) multiplied by 40.</li>
+        <li><strong>Reachability &amp; Observers (0–25 pts):</strong> When per-repeater observer counts are available, 60% share of repeaters heard by &ge;2 observers plus 40% share of active Brussels observers; if observer-per-repeater telemetry is absent in the API payload, falls back to active Brussels observer share, multiplied by 25.</li>
+        <li><strong>Packet Volume &amp; Flow (0–20 pts):</strong> Ratio of 1-hour packet volume to the 24-hour hourly average (capped at 1.25&times; baseline), multiplied by 20.</li>
+        <li><strong>RF &amp; Path Efficiency (0–15 pts):</strong> 70% normalized median SNR (mapped from -12 dB to +10 dB) plus 30% hop-count efficiency (full credit up to 3 average hops, gently penalized above 3 hops), multiplied by 15.</li>
+      </ul>
+    </div>
+  </details>
+
+  <h2>Notable Events &amp; Score Drivers</h2>
+  <ul class="drivers"><li class="driver-negative">Key repeaters down (&gt;72h): BE SCA M (w=11.55, 88.9h ago)</li><li class="driver-positive">Top backbone repeaters healthy: BE-VIL-Hoogveld (w=13.27), BE-BRU-1140-roof-solar (w=12.91), BE-BRU-Belgica (w=12.9)</li></ul>
+
+  <h2>Score Evolution (Last 13 Runs)</h2>
+  
+    <svg viewBox="0 0 760 150" class="sparkline">
+      <line x1="20" y1="130" x2="740" y2="130" stroke="#334155" stroke-width="1"/>
+      <line x1="20" y1="20" x2="740" y2="20" stroke="#334155" stroke-dasharray="4" stroke-width="1"/>
+      <polyline fill="none" stroke="#38bdf8" stroke-width="3" points="20.0,49.4 80.0,49.2 140.0,50.2 200.0,49.9 260.0,49.4 320.0,47.5 380.0,46.6 440.0,46.7 500.0,46.7 560.0,44.2 620.0,32.7 680.0,32.8 740.0,35.6" />
+    </svg>
+    
+
+  <h2>Brussels Repeaters (Click Column Header to Sort)</h2>
+  <table id="repeaters-table">
+    <thead>
+      <tr>
+        <th class="sortable" data-col="0" data-type="text">Repeater</th>
+        <th class="sortable" data-col="1" data-type="num">Status (EU 47h Rule)</th>
+        <th class="sortable" data-col="2" data-type="num">Last Seen</th>
+        <th class="sortable" data-col="3" data-type="num">Observed Traffic</th>
+        <th class="sortable desc" data-col="4" data-type="num">Influence Weight</th>
+        <th class="sortable" data-col="5" data-type="num">Observers Hearing</th>
+        <th class="sortable" data-col="6" data-type="text">Run Evolution</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+        <tr>
+          <td data-sort="be-vil-hoogveld">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/c1efbe1f0955b37e2e2123738901280a4be9e35dba35a8fcb6543dfb364ffb70" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-VIL-Hoogveld ↗</a><br>
+            <span class="mono">c1efbe1f0955…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="4929">4929</td>
+          <td data-sort="13.27"><strong>13.27</strong></td>
+          <td data-sort="15">15</td>
+          <td data-sort="-4 pkts">-4 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-1140-roof-solar">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/fa6a61179f53ba751309344b07bcc24b69e4696c64cb1ab27dd1b79203aa07a3" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-1140-roof-solar ↗</a><br>
+            <span class="mono">fa6a61179f53…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="3845">3845</td>
+          <td data-sort="12.91"><strong>12.91</strong></td>
+          <td data-sort="27">27</td>
+          <td data-sort="+45 pkts">+45 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-belgica">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/51dadda6c9b50da705ce61239512b37484d1cb17f268e8ada4da8c6a14355836" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Belgica ↗</a><br>
+            <span class="mono">51dadda6c9b5…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="3813">3813</td>
+          <td data-sort="12.9"><strong>12.9</strong></td>
+          <td data-sort="19">19</td>
+          <td data-sort="+23 pkts">+23 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-ribaucourt">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/cee73852856b767c73354af91428ed174e48002f3601e6cc2698ece630d01dc2" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Ribaucourt ↗</a><br>
+            <span class="mono">cee73852856b…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="3267">3267</td>
+          <td data-sort="12.67"><strong>12.67</strong></td>
+          <td data-sort="14">14</td>
+          <td data-sort="+17 pkts">+17 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="cbr-rpt-bru01">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/4b22c92041b2dec9f8f06200bdb4c3cf2121bb3a40729750fb948b3af0c0d150" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">CBR-RPT-BRU01 ↗</a><br>
+            <span class="mono">4b22c92041b2…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="3234">3234</td>
+          <td data-sort="12.66"><strong>12.66</strong></td>
+          <td data-sort="14">14</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-jacqmain">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/ed757c4c2fdf72cae340a80ad8c36cc4b99141467f53b781574527906df136b2" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Jacqmain ↗</a><br>
+            <span class="mono">ed757c4c2fdf…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="2929">2929</td>
+          <td data-sort="12.52"><strong>12.52</strong></td>
+          <td data-sort="21">21</td>
+          <td data-sort="+13 pkts">+13 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-bécodok">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/bec0d0e7996ac74228942f41f67d636a734804a26bf52b97ac8320880013c578" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Bécodok ↗</a><br>
+            <span class="mono">bec0d0e7996a…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="2832">2832</td>
+          <td data-sort="12.47"><strong>12.47</strong></td>
+          <td data-sort="15">15</td>
+          <td data-sort="+8 pkts">+8 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-moris">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/265b802b9ce7e3b7ac155ee2e799d1247146919d885d1d174e893fcec9ac43b4" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Moris ↗</a><br>
+            <span class="mono">265b802b9ce7…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="2835">2835</td>
+          <td data-sort="12.47"><strong>12.47</strong></td>
+          <td data-sort="17">17</td>
+          <td data-sort="+3 pkts">+3 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-lemonnier">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/66cfe101549e18e2458dda662bbc3d94b74adb7917ec090fa524a3054e52b801" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Lemonnier ↗</a><br>
+            <span class="mono">66cfe101549e…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="2014">2014</td>
+          <td data-sort="11.98"><strong>11.98</strong></td>
+          <td data-sort="18">18</td>
+          <td data-sort="+9 pkts">+9 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-pilifs">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/7dd54f60b18457fc237abe41b459143ed7fe6a726960e1ebfbd6998d690e5740" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-PILIFS ↗</a><br>
+            <span class="mono">7dd54f60b184…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="1987">1987</td>
+          <td data-sort="11.96"><strong>11.96</strong></td>
+          <td data-sort="11">11</td>
+          <td data-sort="+25 pkts">+25 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-up tower">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/38bea572401867418dd5d9d21cb1335dc50c7bc7defa77142d2b76d13097268f" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Up Tower ↗</a><br>
+            <span class="mono">38bea5724018…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="46.6">46.6 h</td>
+          <td data-sort="1664">1664</td>
+          <td data-sort="11.7"><strong>11.7</strong></td>
+          <td data-sort="30">30</td>
+          <td data-sort="-3 pkts">-3 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-t&amp;t">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/4f478c1865d7ef0c1201ac8a785f77ed0abdd95bab0c0d8d1ff5744a908c0a96" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-T&amp;T ↗</a><br>
+            <span class="mono">4f478c1865d7…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="1590">1590</td>
+          <td data-sort="11.64"><strong>11.64</strong></td>
+          <td data-sort="9">9</td>
+          <td data-sort="+11 pkts">+11 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be sca m">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/7c4bca008cb4f9c6fa81a7ecd35a8090439acaf3af36cc6b650498ffd58f83cc" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE SCA M ↗</a><br>
+            <span class="mono">7c4bca008cb4…</span>
+          </td>
+          <td data-sort="0"><span class="pill down">Down</span></td>
+          <td data-sort="88.9">88.9 h</td>
+          <td data-sort="1494">1494</td>
+          <td data-sort="11.55"><strong>11.55</strong></td>
+          <td data-sort="15">15</td>
+          <td data-sort="+4 pkts">+4 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-arb01🌞">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/d64f656b06c5590935e616a0fe02b1f3c17a404648dcb3a7e0300a3969dabf9b" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-ARB01🌞 ↗</a><br>
+            <span class="mono">d64f656b06c5…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="1417">1417</td>
+          <td data-sort="11.47"><strong>11.47</strong></td>
+          <td data-sort="26">26</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-1080-rak-rpt">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/250b3c5b7f17dccaadc9929dd8f4a783b6f0fa5effb9071e48db2423bcac7a11" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-1080-RAK-RPT ↗</a><br>
+            <span class="mono">250b3c5b7f17…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="1398">1398</td>
+          <td data-sort="11.45"><strong>11.45</strong></td>
+          <td data-sort="14">14</td>
+          <td data-sort="+6 pkts">+6 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-3071-erpsveld">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/c41c24f476a6db68f7256f9efd2b1c58a29f186b3ce2d6f04d9aefeaef13e106" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-3071-Erpsveld ↗</a><br>
+            <span class="mono">c41c24f476a6…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="1.7">1.7 h</td>
+          <td data-sort="1355">1355</td>
+          <td data-sort="11.41"><strong>11.41</strong></td>
+          <td data-sort="25">25</td>
+          <td data-sort="+13 pkts">+13 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-cambre1-🔋☀">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/edd5d5fe8e1bbea4b4e749155acb1f726f823fe9e20777841ba6e2dda9db2858" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Cambre1-🔋☀ ↗</a><br>
+            <span class="mono">edd5d5fe8e1b…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="1353">1353</td>
+          <td data-sort="11.4"><strong>11.4</strong></td>
+          <td data-sort="21">21</td>
+          <td data-sort="+8 pkts">+8 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-chatelain">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/4a447357469759e3e46ab27d451e77f709a0fbdf9c096ebfe977da91c95299bd" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Chatelain ↗</a><br>
+            <span class="mono">4a4473574697…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="1341">1341</td>
+          <td data-sort="11.39"><strong>11.39</strong></td>
+          <td data-sort="16">16</td>
+          <td data-sort="-4 pkts">-4 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be sca 01">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/1276e3c029679b3b98abd5e3f8e68f94793321c954e4837707c7e19b37696009" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE SCA 01 ↗</a><br>
+            <span class="mono">1276e3c02967…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="1204">1204</td>
+          <td data-sort="11.23"><strong>11.23</strong></td>
+          <td data-sort="22">22</td>
+          <td data-sort="+9 pkts">+9 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-deheyn">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/acbae88284693141a6cdaa11e146efffc87ed4c662d367c4c3ac82238dad6cf2" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">be-bru-deheyn ↗</a><br>
+            <span class="mono">acbae8828469…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="944">944</td>
+          <td data-sort="10.88"><strong>10.88</strong></td>
+          <td data-sort="21">21</td>
+          <td data-sort="+16 pkts">+16 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-epg-rp01">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/deeca1ff4d385826a6ca42e84b2003bdc5f40a5171261599e11e23cdc1e099ce" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-EPG-RP01 ↗</a><br>
+            <span class="mono">deeca1ff4d38…</span>
+          </td>
+          <td data-sort="0"><span class="pill down">Down</span></td>
+          <td data-sort="115.4">115.4 h</td>
+          <td data-sort="861">861</td>
+          <td data-sort="10.75"><strong>10.75</strong></td>
+          <td data-sort="28">28</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-phoenix2000_rpt">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/784f5c1870f3e88ba26d635134304ec60d869362b76b50712f5444e69e437b45" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Phoenix2000_RPT ↗</a><br>
+            <span class="mono">784f5c1870f3…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="758">758</td>
+          <td data-sort="10.57"><strong>10.57</strong></td>
+          <td data-sort="11">11</td>
+          <td data-sort="+3 pkts">+3 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-spo-chien vert-esp-0">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/f1f6518b7fcdf9ca38dd571dc6fc35343c5226c301ef48bac90a152eec3096ba" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-SPO-Chien Vert-ESP-0 ↗</a><br>
+            <span class="mono">f1f6518b7fcd…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.8">0.8 h</td>
+          <td data-sort="758">758</td>
+          <td data-sort="10.57"><strong>10.57</strong></td>
+          <td data-sort="19">19</td>
+          <td data-sort="-10 pkts">-10 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be sca room">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/e3475e5e2811a6809fe16a20584f330376ffe7a3cca15b9509e25370cc867646" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE SCA Room ↗</a><br>
+            <span class="mono">e3475e5e2811…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="2.6">2.6 h</td>
+          <td data-sort="758">758</td>
+          <td data-sort="10.57"><strong>10.57</strong></td>
+          <td data-sort="24">24</td>
+          <td data-sort="-6 pkts">-6 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be 3090 maleizen mdd">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/915dd5b77f3b9c8f9251a59ed9771cf77e18a57d8627bf24a89236637c55023e" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE 3090 Maleizen MDD ↗</a><br>
+            <span class="mono">915dd5b77f3b…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="4.4">4.4 h</td>
+          <td data-sort="653">653</td>
+          <td data-sort="10.35"><strong>10.35</strong></td>
+          <td data-sort="27">27</td>
+          <td data-sort="-5 pkts">-5 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-sab-repeater">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/18a63faef4019beed04ffdd3d17265ba4b9eebd0dfb0b2c494ec505b0320599d" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-SAB-Repeater ↗</a><br>
+            <span class="mono">18a63faef401…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="595">595</td>
+          <td data-sort="10.22"><strong>10.22</strong></td>
+          <td data-sort="15">15</td>
+          <td data-sort="-1 pkts">-1 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-verregat">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/062a1ab274a83ecbc847abdc486f0ec196f9509066c2bcd3af7a1dca3796a5b4" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Verregat ↗</a><br>
+            <span class="mono">062a1ab274a8…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="1.9">1.9 h</td>
+          <td data-sort="572">572</td>
+          <td data-sort="10.16"><strong>10.16</strong></td>
+          <td data-sort="21">21</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-zmst-fields-rep">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/6dc53e7d0d70960283207191c6b3c7b797814a009d261af6476c608efd870b13" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-ZMST-FIELDS-REP ↗</a><br>
+            <span class="mono">6dc53e7d0d70…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="1.0">1.0 h</td>
+          <td data-sort="567">567</td>
+          <td data-sort="10.15"><strong>10.15</strong></td>
+          <td data-sort="13">13</td>
+          <td data-sort="+1 pkts">+1 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-boondael ☀️">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/02487cd125d40510f721fbecfb07acf8372c17962fb36b322c33f00407e0dc53" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Boondael ☀️ ↗</a><br>
+            <span class="mono">02487cd125d4…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.9">0.9 h</td>
+          <td data-sort="534">534</td>
+          <td data-sort="10.06"><strong>10.06</strong></td>
+          <td data-sort="22">22</td>
+          <td data-sort="-5 pkts">-5 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-pve-sensecapsolar">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/936cec72e3d0c02240d40bbe573e783d476de261a2afa726f17b0972b1566ba0" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-PVE-SENSECAPSOLAR ↗</a><br>
+            <span class="mono">936cec72e3d0…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="39.7">39.7 h</td>
+          <td data-sort="534">534</td>
+          <td data-sort="10.06"><strong>10.06</strong></td>
+          <td data-sort="19">19</td>
+          <td data-sort="+5 pkts">+5 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-herge">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/212d66862cd51636a48219486a9f2179fb74c910266733778b7915cdd47e3469" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Herge ↗</a><br>
+            <span class="mono">212d66862cd5…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="519">519</td>
+          <td data-sort="10.02"><strong>10.02</strong></td>
+          <td data-sort="10">10</td>
+          <td data-sort="+1 pkts">+1 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="peutie-1a269☀️">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/fd3514ca5190202410c8f726d1734f55bdf5649e259b22bb7a1398dfb989ef93" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">Peutie-1A269☀️ ↗</a><br>
+            <span class="mono">fd3514ca5190…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="500">500</td>
+          <td data-sort="9.97"><strong>9.97</strong></td>
+          <td data-sort="27">27</td>
+          <td data-sort="+9 pkts">+9 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-spo-konkel-esp-01">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/5a8df17a6b8519b13e9206bdabd24f4a24e9cf76bbea77e5fc7886275d2b72fc" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-SPO-Konkel-ESP-01 ↗</a><br>
+            <span class="mono">5a8df17a6b85…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="467">467</td>
+          <td data-sort="9.87"><strong>9.87</strong></td>
+          <td data-sort="22">22</td>
+          <td data-sort="+1 pkts">+1 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-etangsxl">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/9cd4b3d75b4df95f78109126c396aa6223fa3bb126799d31cb101eeafb635e0a" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-EtangsXL ↗</a><br>
+            <span class="mono">9cd4b3d75b4d…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="468">468</td>
+          <td data-sort="9.87"><strong>9.87</strong></td>
+          <td data-sort="17">17</td>
+          <td data-sort="+7 pkts">+7 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-tercoigne 🌞">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/11706967c54a0f6e4e9272104c5607b526ae5c48933069f3252236cf87e79775" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Tercoigne 🌞 ↗</a><br>
+            <span class="mono">11706967c54a…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="24.9">24.9 h</td>
+          <td data-sort="454">454</td>
+          <td data-sort="9.83"><strong>9.83</strong></td>
+          <td data-sort="18">18</td>
+          <td data-sort="+1 pkts">+1 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-1060-test">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/ab648627a5f7ac91edb9d4a05172443269bf7e2bb22e2ed2889228e8d7071eb2" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-1060-test ↗</a><br>
+            <span class="mono">ab648627a5f7…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="424">424</td>
+          <td data-sort="9.73"><strong>9.73</strong></td>
+          <td data-sort="13">13</td>
+          <td data-sort="+3 pkts">+3 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-1800-vvd sch r2">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/1d8a9d1cdddc1ba451e82631890d916c894dec5d2d48ee9d8beb6f6212c1f1ce" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-1800-VVD SCH R2 ↗</a><br>
+            <span class="mono">1d8a9d1cdddc…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="9.5">9.5 h</td>
+          <td data-sort="406">406</td>
+          <td data-sort="9.67"><strong>9.67</strong></td>
+          <td data-sort="19">19</td>
+          <td data-sort="+3 pkts">+3 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-har-hberg-rep">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/a122124ec40cc86071128f5a047cbdb9cf180f748eb476c30bce643bfa86a95e" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-HAR-HBERG-REP ↗</a><br>
+            <span class="mono">a122124ec40c…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="380">380</td>
+          <td data-sort="9.57"><strong>9.57</strong></td>
+          <td data-sort="19">19</td>
+          <td data-sort="+18 pkts">+18 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-lnz-7de-esp-01">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/975786199277e5d477e87d7f30941964b70c0ba5207df56f1f09b0e85e866262" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-LNZ-7DE-ESP-01 ↗</a><br>
+            <span class="mono">975786199277…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="2.2">2.2 h</td>
+          <td data-sort="364">364</td>
+          <td data-sort="9.51"><strong>9.51</strong></td>
+          <td data-sort="7">7</td>
+          <td data-sort="unchanged">Unchanged</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-1170-trit-s3⚡">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/a1198838541691796aa56189de598e63ea7c15632af776a8343d870ccff77393" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-1170-TRIT-S3⚡ ↗</a><br>
+            <span class="mono">a11988385416…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="353">353</td>
+          <td data-sort="9.47"><strong>9.47</strong></td>
+          <td data-sort="19">19</td>
+          <td data-sort="+14 pkts">+14 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-jet-c7">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/9442fbc9abc69bab0b945702a45e9e6f930b6f8e7fd53a1b8a43ad026aeb6e3f" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-JET-C7 ↗</a><br>
+            <span class="mono">9442fbc9abc6…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.7">0.7 h</td>
+          <td data-sort="319">319</td>
+          <td data-sort="9.32"><strong>9.32</strong></td>
+          <td data-sort="18">18</td>
+          <td data-sort="-5 pkts">-5 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-1160amity-esp01">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/a5345eb98d76426cb1a5fa80f40acf8532ff153b5a39671d29bc2ca1303ba7e7" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-1160AMITY-ESP01 ↗</a><br>
+            <span class="mono">a5345eb98d76…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="8.2">8.2 h</td>
+          <td data-sort="276">276</td>
+          <td data-sort="9.11"><strong>9.11</strong></td>
+          <td data-sort="12">12</td>
+          <td data-sort="-2 pkts">-2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-wb-haloby🌞">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/e9cc33a52f15ba1bb1a8c69d3daf9255de1fe3be5634f77fb82025f51675da45" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-WB-HALOBY🌞 ↗</a><br>
+            <span class="mono">e9cc33a52f15…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="1.5">1.5 h</td>
+          <td data-sort="271">271</td>
+          <td data-sort="9.09"><strong>9.09</strong></td>
+          <td data-sort="18">18</td>
+          <td data-sort="+42 pkts">+42 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-aes-0vbt-asse">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/d61336906ddb7200c72333c0142833ea1e121119e7180a9ecc0ba00f81d4373c" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-AES-0VBT-Asse ↗</a><br>
+            <span class="mono">d61336906ddb…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.2">0.2 h</td>
+          <td data-sort="269">269</td>
+          <td data-sort="9.08"><strong>9.08</strong></td>
+          <td data-sort="26">26</td>
+          <td data-sort="+6 pkts">+6 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="npn iais">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/bbe1760a6ca4676d156f76af980a9b7aa931873b93f615fc32f5425426f0f721" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">NPN IAIS ↗</a><br>
+            <span class="mono">bbe1760a6ca4…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="2.1">2.1 h</td>
+          <td data-sort="268">268</td>
+          <td data-sort="9.07"><strong>9.07</strong></td>
+          <td data-sort="16">16</td>
+          <td data-sort="+4 pkts">+4 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-haren-5w🗼☀">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/8fe9d48a8b76aaebd66ee43bbc16d0aa345290248ed19ca3b85e0238a65e9436" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Haren-5w🗼☀ ↗</a><br>
+            <span class="mono">8fe9d48a8b76…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="245">245</td>
+          <td data-sort="8.94"><strong>8.94</strong></td>
+          <td data-sort="7">7</td>
+          <td data-sort="+4 pkts">+4 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-mbk-rry161">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/9c05d2d0f42940776900ad986afcec5894267b43d12d5c2b8f9b64db08e53a51" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-MBK-RRY161 ↗</a><br>
+            <span class="mono">9c05d2d0f429…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.3">0.3 h</td>
+          <td data-sort="243">243</td>
+          <td data-sort="8.93"><strong>8.93</strong></td>
+          <td data-sort="17">17</td>
+          <td data-sort="+1 pkts">+1 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-schrodinger-esp0">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/d214f3425f6a6daba4aa73593c8af575f910f1e7b675db9fec64a86b2b1245bd" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Schrodinger-ESP0 ↗</a><br>
+            <span class="mono">d214f3425f6a…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="210">210</td>
+          <td data-sort="8.72"><strong>8.72</strong></td>
+          <td data-sort="10">10</td>
+          <td data-sort="-3 pkts">-3 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-dbk-1701">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/ec8f0c68d43cfadc0e4351f5833985061796b31db588abea19ed36b914f4538c" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-DBK-1701 ↗</a><br>
+            <span class="mono">ec8f0c68d43c…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.9">0.9 h</td>
+          <td data-sort="194">194</td>
+          <td data-sort="8.61"><strong>8.61</strong></td>
+          <td data-sort="16">16</td>
+          <td data-sort="+4 pkts">+4 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-xl-zqx">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/cc5c0db768e771c628903012d7a5ff225e8d6018804ba6844c7ac42add02f269" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-XL-ZQX ↗</a><br>
+            <span class="mono">cc5c0db768e7…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="8.2">8.2 h</td>
+          <td data-sort="184">184</td>
+          <td data-sort="8.53"><strong>8.53</strong></td>
+          <td data-sort="10">10</td>
+          <td data-sort="-3 pkts">-3 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-ten-rp01 | rry156">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/20d058c9dedcad9c56a520dddaa06f4dafc36b01eb8be09812325517cd8ff826" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-TEN-RP01 | RRY156 ↗</a><br>
+            <span class="mono">20d058c9dedc…</span>
+          </td>
+          <td data-sort="0"><span class="pill down">Down</span></td>
+          <td data-sort="84.8">84.8 h</td>
+          <td data-sort="184">184</td>
+          <td data-sort="8.53"><strong>8.53</strong></td>
+          <td data-sort="13">13</td>
+          <td data-sort="+4 pkts">+4 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-sab-comhaire🌞">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/1082c0ae3e2bf4c60957384ce9687200dcad5857d60d1461cd5164d1f635d836" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-SAB-COMHAIRE🌞 ↗</a><br>
+            <span class="mono">1082c0ae3e2b…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="1.5">1.5 h</td>
+          <td data-sort="171">171</td>
+          <td data-sort="8.43"><strong>8.43</strong></td>
+          <td data-sort="10">10</td>
+          <td data-sort="-7 pkts">-7 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-boondael decomm">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/53f269011164ef411bfc2b4b61258669466bd55ccfeecd79b1706c0fcdcddf8f" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Boondael decomm ↗</a><br>
+            <span class="mono">53f269011164…</span>
+          </td>
+          <td data-sort="1"><span class="pill stale">Stale</span></td>
+          <td data-sort="54.0">54.0 h</td>
+          <td data-sort="164">164</td>
+          <td data-sort="8.37"><strong>8.37</strong></td>
+          <td data-sort="21">21</td>
+          <td data-sort="-9 pkts">-9 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-1160demey-esp-01">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/92a6c9f692c48ee5e0f9aa88507b02beba25504568668d12ffdfc0e7d2e7ec3a" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-1160Demey-ESP-01 ↗</a><br>
+            <span class="mono">92a6c9f692c4…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.7">0.7 h</td>
+          <td data-sort="161">161</td>
+          <td data-sort="8.34"><strong>8.34</strong></td>
+          <td data-sort="9">9</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-stalle">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/57a11e0e6985cad0483d825caa9bfc38cc4a301950cc880039c7369b038d87ce" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Stalle ↗</a><br>
+            <span class="mono">57a11e0e6985…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="1.4">1.4 h</td>
+          <td data-sort="155">155</td>
+          <td data-sort="8.29"><strong>8.29</strong></td>
+          <td data-sort="15">15</td>
+          <td data-sort="-3 pkts">-3 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="3090 jezus-eik mdd jm">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/48db0748548d0d694d22fd8f62a6a0a8fb078bcc37e87857473557d4c321d191" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">3090 Jezus-Eik MDD JM ↗</a><br>
+            <span class="mono">48db0748548d…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="4.4">4.4 h</td>
+          <td data-sort="138">138</td>
+          <td data-sort="8.12"><strong>8.12</strong></td>
+          <td data-sort="9">9</td>
+          <td data-sort="-4 pkts">-4 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-ten-moorsel☀️">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/3bad2663e18b280b39e58c90f7965c1058d1baab9ff6d49669af627887861494" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-TEN-Moorsel☀️ ↗</a><br>
+            <span class="mono">3bad2663e18b…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="2.1">2.1 h</td>
+          <td data-sort="97">97</td>
+          <td data-sort="7.61"><strong>7.61</strong></td>
+          <td data-sort="13">13</td>
+          <td data-sort="+3 pkts">+3 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-green treize🌞">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/0a89fee0df1a5abd5b4a1ccfdc96581602ce5b6d969bf0ff2961d2ea1d7d4c93" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Green Treize🌞 ↗</a><br>
+            <span class="mono">0a89fee0df1a…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="94">94</td>
+          <td data-sort="7.57"><strong>7.57</strong></td>
+          <td data-sort="9">9</td>
+          <td data-sort="unchanged">Unchanged</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="3090 maleiz payenko mdd">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/410d7320ebf13b9522b8b08172572ecbcb402ff99808633a83aeb0cca628b3ec" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">3090 Maleiz PayenKo MDD ↗</a><br>
+            <span class="mono">410d7320ebf1…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="7.2">7.2 h</td>
+          <td data-sort="84">84</td>
+          <td data-sort="7.41"><strong>7.41</strong></td>
+          <td data-sort="14">14</td>
+          <td data-sort="-1 pkts">-1 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-neuropunk-esp-01">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/24b0374fd4659e5ecf89adf8e953f08168ab0b90c8c26740738e680e6cf7d9f8" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-NeuroPunk-ESP-01 ↗</a><br>
+            <span class="mono">24b0374fd465…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="4.2">4.2 h</td>
+          <td data-sort="73">73</td>
+          <td data-sort="7.21"><strong>7.21</strong></td>
+          <td data-sort="8">8</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-lot-1651 repeater">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/d19feb625e7c6a2a6e66bf8b81bde13c360d8a00feb0b516dec4d5874a6d19f2" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-LOT-1651 Repeater ↗</a><br>
+            <span class="mono">d19feb625e7c…</span>
+          </td>
+          <td data-sort="0"><span class="pill down">Down</span></td>
+          <td data-sort="79.2">79.2 h</td>
+          <td data-sort="71">71</td>
+          <td data-sort="7.17"><strong>7.17</strong></td>
+          <td data-sort="8">8</td>
+          <td data-sort="-2 pkts">-2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-wbv-bru1170">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/850c7a7c4ab3f7f8bf112dc134ed74f67f730e31cfe7ea6c101af70a7b84d23f" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-WBV-BRU1170 ↗</a><br>
+            <span class="mono">850c7a7c4ab3…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="3.6">3.6 h</td>
+          <td data-sort="58">58</td>
+          <td data-sort="6.88"><strong>6.88</strong></td>
+          <td data-sort="9">9</td>
+          <td data-sort="-1 pkts">-1 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-dillens">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/f66fffb8e3658e68219b79fb00de24867975c9a322a07329d48f52cf9d694df8" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Dillens ↗</a><br>
+            <span class="mono">f66fffb8e365…</span>
+          </td>
+          <td data-sort="0"><span class="pill down">Down</span></td>
+          <td data-sort="138.0">138.0 h</td>
+          <td data-sort="57">57</td>
+          <td data-sort="6.86"><strong>6.86</strong></td>
+          <td data-sort="11">11</td>
+          <td data-sort="-2 pkts">-2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-sab-public room">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/3d3fe460fd98ab36f19930b8f4774e854689a5e8d26a249ac1ab55f1d58e3431" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-SAB-Public Room ↗</a><br>
+            <span class="mono">3d3fe460fd98…</span>
+          </td>
+          <td data-sort="1"><span class="pill stale">Stale</span></td>
+          <td data-sort="65.5">65.5 h</td>
+          <td data-sort="49">49</td>
+          <td data-sort="6.64"><strong>6.64</strong></td>
+          <td data-sort="13">13</td>
+          <td data-sort="-4 pkts">-4 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-ti99/4a">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/b14080d08446c07b57209167630717f4f2cce94a79e8dc282964a635a78c582a" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-TI99/4A ↗</a><br>
+            <span class="mono">b14080d08446…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="2.5">2.5 h</td>
+          <td data-sort="47">47</td>
+          <td data-sort="6.58"><strong>6.58</strong></td>
+          <td data-sort="4">4</td>
+          <td data-sort="unchanged">Unchanged</td>
+        </tr>
+        
+    </tbody>
+  </table>
+</div>
+<script>
+(function() {
+  const table = document.getElementById("repeaters-table");
+  if (!table) return;
+  const tbody = table.querySelector("tbody");
+  const headers = table.querySelectorAll("th.sortable");
+
+  function cellVal(row, colIdx, type) {
+    const cell = row.children[colIdx];
+    const raw = cell ? (cell.getAttribute("data-sort") ?? cell.textContent.trim()) : "";
+    if (type === "num") {
+      const num = parseFloat(raw);
+      return Number.isNaN(num) ? -Infinity : num;
+    }
+    return String(raw).toLowerCase();
+  }
+
+  headers.forEach((th) => {
+    th.addEventListener("click", () => {
+      const colIdx = parseInt(th.getAttribute("data-col"), 10);
+      const type = th.getAttribute("data-type") || "text";
+      const currentDir = th.classList.contains("asc") ? "asc" : (th.classList.contains("desc") ? "desc" : null);
+      const nextDir = currentDir === "desc" ? "asc" : "desc";
+
+      headers.forEach((h) => h.classList.remove("asc", "desc"));
+      th.classList.add(nextDir);
+
+      const rows = Array.from(tbody.querySelectorAll("tr")).filter((r) => r.children.length > 1);
+      rows.sort((a, b) => {
+        const va = cellVal(a, colIdx, type);
+        const vb = cellVal(b, colIdx, type);
+        if (va < vb) return nextDir === "asc" ? -1 : 1;
+        if (va > vb) return nextDir === "asc" ? 1 : -1;
+        return 0;
+      });
+      rows.forEach((r) => tbody.appendChild(r));
+    });
+  });
+})();
+</script>
+</body>
+</html>
