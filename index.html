@@ -7,15 +7,19 @@
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
   .container { max-width: 1100px; margin: 0 auto; }
   .disclaimer { background: #422006; border: 1px solid #f59e0b; color: #fde68a; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 0.95rem; font-weight: 500; }
-  .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 16px; margin-bottom: 24px; gap: 20px; flex-wrap: wrap; }
-  .gauge-box { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 12px 18px 10px; text-align: center; min-width: 215px; }
-  .gauge-box.good { border-color: rgba(52, 211, 153, 0.45); }
-  .gauge-box.warn { border-color: rgba(251, 191, 36, 0.45); }
-  .gauge-box.bad  { border-color: rgba(248, 113, 113, 0.45); }
-  .gauge-svg { width: 190px; height: 110px; display: block; margin: 0 auto; }
-  .gauge-value { fill: #f8fafc; font-size: 32px; font-weight: 800; }
-  .gauge-sub { fill: #94a3b8; font-size: 12px; font-weight: 600; }
-  .gauge-delta { margin-top: 2px; font-size: 0.85rem; }
+  .header { display: flex; justify-content: space-between; align-items: stretch; border-bottom: 1px solid #1e293b; padding-bottom: 20px; margin-bottom: 24px; gap: 24px; flex-wrap: wrap; }
+  .header-meta { flex: 1 1 340px; display: flex; flex-direction: column; justify-content: center; }
+  .gauge-box { flex: 1.35 1 420px; max-width: 540px; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 14px 22px 12px; display: flex; flex-direction: column; justify-content: space-between; }
+  .gauge-box.good { border-color: rgba(52, 211, 153, 0.5); box-shadow: 0 0 28px rgba(52, 211, 153, 0.08); }
+  .gauge-box.warn { border-color: rgba(251, 191, 36, 0.5); box-shadow: 0 0 28px rgba(251, 191, 36, 0.08); }
+  .gauge-box.bad  { border-color: rgba(248, 113, 113, 0.5); box-shadow: 0 0 28px rgba(248, 113, 113, 0.08); }
+  .gauge-header-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .gauge-kicker { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; color: #94a3b8; }
+  .gauge-main-row { display: flex; align-items: center; justify-content: center; }
+  .gauge-svg { width: 100%; max-width: 340px; height: 124px; display: block; margin: 0 auto; }
+  .gauge-value { fill: #f8fafc; font-size: 36px; font-weight: 800; }
+  .gauge-sub { fill: #94a3b8; font-size: 13px; font-weight: 600; }
+  .gauge-delta { font-size: 0.88rem; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
   .card { background: #1e293b; border-radius: 10px; padding: 16px; }
   .card h3 { margin: 0 0 8px; font-size: 0.9rem; color: #94a3b8; text-transform: uppercase; }
@@ -62,26 +66,31 @@
   </div>
 
   <div class="header">
-    <div>
+    <div class="header-meta">
       <h1>Brussels MeshCore Composite Health Index</h1>
-      <p>Source: <code>analyzer.on8ar.eu</code> · Radius: 18.0 km · Run UTC: 2026-12-01T16:44:49.803623+00:00 · EU Advert Grace: 50.0h (47.0h nominal)</p>
+      <p>Source: <code>analyzer.on8ar.eu</code> · Radius: 18.0 km · Run UTC: 2026-12-01T17:14:53.089054+00:00 · EU Advert Grace: 50.0h (47.0h nominal)</p>
     </div>
     
     <div class="gauge-box good">
-      <svg viewBox="0 0 200 116" class="gauge-svg" role="img" aria-label="Composite Health Score 89.4 out of 100">
-        <defs>
-          <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#34d399" stop-opacity="0.75"/>
-            <stop offset="100%" stop-color="#34d399" stop-opacity="1"/>
-          </linearGradient>
-        </defs>
-        <path d="M 24 98 A 76 76 0 0 1 176 98" fill="none" stroke="#334155" stroke-width="16" stroke-linecap="round"/>
-        <path d="M 24 98 A 76 76 0 0 1 176 98" fill="none" stroke="url(#gaugeGrad)" stroke-width="16" stroke-linecap="round"
-              stroke-dasharray="213.45 238.76"/>
-        <text x="100" y="74" text-anchor="middle" class="gauge-value">89.4</text>
-        <text x="100" y="96" text-anchor="middle" class="gauge-sub">/ 100 · Healthy</text>
-      </svg>
-      <div class="gauge-delta"><span class="delta down">▼ -0.1</span></div>
+      <div class="gauge-header-row">
+        <span class="gauge-kicker">COMPOSITE HEALTH SCORE</span>
+        <span class="delta down">▼ -0.6</span>
+      </div>
+      <div class="gauge-main-row">
+        <svg viewBox="0 0 228 118" class="gauge-svg" role="img" aria-label="Composite Health Score 88.3 out of 100">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#34d399" stop-opacity="0.75"/>
+              <stop offset="100%" stop-color="#34d399" stop-opacity="1"/>
+            </linearGradient>
+          </defs>
+          <path d="M 22 104 A 92 92 0 0 1 206 104" fill="none" stroke="#334155" stroke-width="18" stroke-linecap="round"/>
+          <path d="M 22 104 A 92 92 0 0 1 206 104" fill="none" stroke="url(#gaugeGrad)" stroke-width="18" stroke-linecap="round"
+                stroke-dasharray="255.21 289.03"/>
+          <text x="114" y="78" text-anchor="middle" class="gauge-value">88.3</text>
+          <text x="114" y="101" text-anchor="middle" class="gauge-sub">/ 100 · Healthy</text>
+        </svg>
+      </div>
     </div>
     
   </div>
@@ -89,8 +98,8 @@
   <div class="grid">
     <div class="card">
       <h3>Weighted Repeater Availability</h3>
-      <div class="val">36.82 / 40 <span class="delta down">▼ -0.01</span></div>
-      <p>59 healthy · 2 stale · 5 down</p>
+      <div class="val">37.05 / 40 <span class="delta down">▼ -0.01</span></div>
+      <p>58 healthy · 3 stale · 5 down</p>
     </div>
     <div class="card">
       <h3>Reachability &amp; Observers</h3>
@@ -99,13 +108,13 @@
     </div>
     <div class="card">
       <h3>Packet Volume &amp; Flow</h3>
-      <div class="val">20.0 / 20 <span class="delta neutral">■ 0</span></div>
-      <p>11886 pkts (1h) · 226372 pkts (24h)</p>
+      <div class="val">18.65 / 20 <span class="delta down">▼ -0.55</span></div>
+      <p>10953 pkts (1h) · 225530 pkts (24h)</p>
     </div>
     <div class="card">
       <h3>RF &amp; Path Efficiency</h3>
-      <div class="val">14.85 / 20 <span class="delta down">▼ -0.15</span></div>
-      <p>Median SNR: 8.5 dB · Avg hops: 9.85</p>
+      <div class="val">14.85 / 20 <span class="delta down">▼ -0.12</span></div>
+      <p>Median SNR: 8.5 dB · Avg hops: 9.73</p>
     </div>
   </div>
 
@@ -113,7 +122,7 @@
     <summary>How the Total Score Is Calculated (0–100)</summary>
     <div class="methodology-body">
       <p>
-        The composite score is the sum of four weighted pillars covering Brussels repeaters and observers within a <strong>18.0 km</strong> radius of central Brussels. Repeaters are classified using the European <strong>47.0h</strong> advert cadence: <strong>Healthy</strong> (&le;50.0h = 1.0), <strong>Stale</strong> (50.0–72.0h = 0.5), and <strong>Down</strong> (&gt;72.0h = 0.0), and each repeater is weighted by <code>1 + log2(1 + traffic)</code> so high-traffic nodes have greater influence.
+        The composite score is the sum of four weighted pillars covering Brussels repeaters and observers within a <strong>18.0 km</strong> radius of central Brussels. Repeaters are classified using the European <strong>47.0h</strong> advert cadence: <strong>Healthy</strong> (&le;50.0h = 1.0), <strong>Stale</strong> (50.0–72.0h = 0.5), and <strong>Down</strong> (&gt;72.0h = 0.0), and each repeater is weighted by <code>1 + 0.15 * (traffic ** 0.65)</code> so high-traffic backbone nodes dominate over quiet or idle nodes.
       </p>
       <ul>
         <li><strong>Weighted Repeater Availability (0–40 pts):</strong> Traffic-weighted average of repeater availability factors (<code>1.0</code> Healthy, <code>0.5</code> Stale, <code>0.0</code> Down) multiplied by 40.</li>
@@ -125,14 +134,14 @@
   </details>
 
   <h2>Notable Events &amp; Score Drivers</h2>
-  <ul class="drivers"><li class="driver-negative">Key repeaters down (&gt;72h): BE SCA M (w=11.63, 92.0h ago)</li><li class="driver-positive">Top backbone repeaters healthy: BE-VIL-Hoogveld (w=13.26), BE-BRU-1140-roof-solar (w=12.91), BE-BRU-Belgica (w=12.89)</li></ul>
+  <ul class="drivers"><li class="driver-negative">Key repeaters down (&gt;72h): BE SCA M (w=18.93, 92.5h ago)</li><li class="driver-warning">Key repeaters past 47h EU advert window (50–72h): BE-BRU-Up Tower (50.3h since advert)</li><li class="driver-positive">Top backbone repeaters healthy: BE-VIL-Hoogveld (w=38.5), BE-BRU-1140-roof-solar (w=32.8), BE-BRU-Belgica (w=32.71)</li></ul>
 
-  <h2>Score Evolution (Last 25 Runs)</h2>
+  <h2>Score Evolution (Last 28 Runs)</h2>
   
     <svg viewBox="0 0 760 150" class="sparkline">
       <line x1="20" y1="130" x2="740" y2="130" stroke="#334155" stroke-width="1"/>
       <line x1="20" y1="20" x2="740" y2="20" stroke="#334155" stroke-dasharray="4" stroke-width="1"/>
-      <polyline fill="none" stroke="#38bdf8" stroke-width="3" points="20.0,49.4 50.0,49.2 80.0,50.2 110.0,49.9 140.0,49.4 170.0,47.5 200.0,46.6 230.0,46.7 260.0,46.7 290.0,44.2 320.0,32.7 350.0,32.8 380.0,35.6 410.0,34.8 440.0,34.4 470.0,34.4 500.0,34.7 530.0,34.7 560.0,34.7 590.0,34.8 620.0,36.6 650.0,35.5 680.0,32.2 710.0,31.5 740.0,31.7" />
+      <polyline fill="none" stroke="#38bdf8" stroke-width="3" points="20.0,49.4 46.7,49.2 73.3,50.2 100.0,49.9 126.7,49.4 153.3,47.5 180.0,46.6 206.7,46.7 233.3,46.7 260.0,44.2 286.7,32.7 313.3,32.8 340.0,35.6 366.7,34.8 393.3,34.4 420.0,34.4 446.7,34.7 473.3,34.7 500.0,34.7 526.7,34.8 553.3,36.6 580.0,35.5 606.7,32.2 633.3,31.5 660.0,31.7 686.7,32.0 713.3,32.2 740.0,32.9" />
     </svg>
     
 
@@ -158,10 +167,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="4898">4898</td>
-          <td data-sort="13.26"><strong>13.26</strong></td>
+          <td data-sort="4889">4889</td>
+          <td data-sort="38.5"><strong>38.5</strong></td>
           <td data-sort="11">11</td>
-          <td data-sort="-2 pkts">-2 pkts</td>
+          <td data-sort="-4 pkts">-4 pkts</td>
         </tr>
         
         <tr>
@@ -171,10 +180,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="3842">3842</td>
-          <td data-sort="12.91"><strong>12.91</strong></td>
+          <td data-sort="3793">3793</td>
+          <td data-sort="32.8"><strong>32.8</strong></td>
           <td data-sort="31">31</td>
-          <td data-sort="-16 pkts">-16 pkts</td>
+          <td data-sort="-13 pkts">-13 pkts</td>
         </tr>
         
         <tr>
@@ -184,10 +193,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="3805">3805</td>
-          <td data-sort="12.89"><strong>12.89</strong></td>
-          <td data-sort="21">21</td>
-          <td data-sort="-3 pkts">-3 pkts</td>
+          <td data-sort="3777">3777</td>
+          <td data-sort="32.71"><strong>32.71</strong></td>
+          <td data-sort="23">23</td>
+          <td data-sort="+5 pkts">+5 pkts</td>
         </tr>
         
         <tr>
@@ -197,10 +206,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="3297">3297</td>
-          <td data-sort="12.69"><strong>12.69</strong></td>
+          <td data-sort="3262">3262</td>
+          <td data-sort="29.83"><strong>29.83</strong></td>
           <td data-sort="12">12</td>
-          <td data-sort="-12 pkts">-12 pkts</td>
+          <td data-sort="-10 pkts">-10 pkts</td>
         </tr>
         
         <tr>
@@ -209,11 +218,24 @@
             <span class="mono">4b22c92041b2…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.2">0.2 h</td>
+          <td data-sort="0.0">0.0 h</td>
           <td data-sort="3233">3233</td>
-          <td data-sort="12.66"><strong>12.66</strong></td>
+          <td data-sort="29.66"><strong>29.66</strong></td>
           <td data-sort="13">13</td>
           <td data-sort="unchanged">Unchanged</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-jacqmain">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/ed757c4c2fdf72cae340a80ad8c36cc4b99141467f53b781574527906df136b2" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Jacqmain ↗</a><br>
+            <span class="mono">ed757c4c2fdf…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="2789">2789</td>
+          <td data-sort="27.04"><strong>27.04</strong></td>
+          <td data-sort="24">24</td>
+          <td data-sort="-2 pkts">-2 pkts</td>
         </tr>
         
         <tr>
@@ -223,23 +245,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="2838">2838</td>
-          <td data-sort="12.47"><strong>12.47</strong></td>
-          <td data-sort="18">18</td>
+          <td data-sort="2784">2784</td>
+          <td data-sort="27.01"><strong>27.01</strong></td>
+          <td data-sort="16">16</td>
           <td data-sort="-9 pkts">-9 pkts</td>
-        </tr>
-        
-        <tr>
-          <td data-sort="be-bru-jacqmain">
-            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/ed757c4c2fdf72cae340a80ad8c36cc4b99141467f53b781574527906df136b2" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Jacqmain ↗</a><br>
-            <span class="mono">ed757c4c2fdf…</span>
-          </td>
-          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.0">0.0 h</td>
-          <td data-sort="2820">2820</td>
-          <td data-sort="12.46"><strong>12.46</strong></td>
-          <td data-sort="23">23</td>
-          <td data-sort="-19 pkts">-19 pkts</td>
         </tr>
         
         <tr>
@@ -249,10 +258,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="2784">2784</td>
-          <td data-sort="12.44"><strong>12.44</strong></td>
+          <td data-sort="2742">2742</td>
+          <td data-sort="26.75"><strong>26.75</strong></td>
           <td data-sort="12">12</td>
-          <td data-sort="-18 pkts">-18 pkts</td>
+          <td data-sort="-12 pkts">-12 pkts</td>
         </tr>
         
         <tr>
@@ -261,11 +270,11 @@
             <span class="mono">66cfe101549e…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.1">0.1 h</td>
-          <td data-sort="2011">2011</td>
-          <td data-sort="11.97"><strong>11.97</strong></td>
-          <td data-sort="17">17</td>
-          <td data-sort="-8 pkts">-8 pkts</td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="1978">1978</td>
+          <td data-sort="21.83"><strong>21.83</strong></td>
+          <td data-sort="16">16</td>
+          <td data-sort="-3 pkts">-3 pkts</td>
         </tr>
         
         <tr>
@@ -275,10 +284,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="1991">1991</td>
-          <td data-sort="11.96"><strong>11.96</strong></td>
+          <td data-sort="1951">1951</td>
+          <td data-sort="21.64"><strong>21.64</strong></td>
           <td data-sort="16">16</td>
-          <td data-sort="-18 pkts">-18 pkts</td>
+          <td data-sort="-8 pkts">-8 pkts</td>
         </tr>
         
         <tr>
@@ -286,12 +295,25 @@
             <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/38bea572401867418dd5d9d21cb1335dc50c7bc7defa77142d2b76d13097268f" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Up Tower ↗</a><br>
             <span class="mono">38bea5724018…</span>
           </td>
-          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="49.8">49.8 h</td>
+          <td data-sort="1"><span class="pill stale">Stale</span></td>
+          <td data-sort="50.3">50.3 h</td>
           <td data-sort="1700">1700</td>
-          <td data-sort="11.73"><strong>11.73</strong></td>
+          <td data-sort="19.87"><strong>19.87</strong></td>
           <td data-sort="30">30</td>
-          <td data-sort="-18 pkts">-18 pkts</td>
+          <td data-sort="+1 pkts">+1 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be sca m">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/7c4bca008cb4f9c6fa81a7ecd35a8090439acaf3af36cc6b650498ffd58f83cc" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE SCA M ↗</a><br>
+            <span class="mono">7c4bca008cb4…</span>
+          </td>
+          <td data-sort="0"><span class="pill down">Down</span></td>
+          <td data-sort="92.5">92.5 h</td>
+          <td data-sort="1571">1571</td>
+          <td data-sort="18.93"><strong>18.93</strong></td>
+          <td data-sort="16">16</td>
+          <td data-sort="-4 pkts">-4 pkts</td>
         </tr>
         
         <tr>
@@ -301,23 +323,23 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="1597">1597</td>
-          <td data-sort="11.64"><strong>11.64</strong></td>
-          <td data-sort="9">9</td>
-          <td data-sort="-2 pkts">-2 pkts</td>
+          <td data-sort="1562">1562</td>
+          <td data-sort="18.86"><strong>18.86</strong></td>
+          <td data-sort="10">10</td>
+          <td data-sort="-7 pkts">-7 pkts</td>
         </tr>
         
         <tr>
-          <td data-sort="be sca m">
-            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/7c4bca008cb4f9c6fa81a7ecd35a8090439acaf3af36cc6b650498ffd58f83cc" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE SCA M ↗</a><br>
-            <span class="mono">7c4bca008cb4…</span>
+          <td data-sort="be-bru-1080-rak-rpt">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/250b3c5b7f17dccaadc9929dd8f4a783b6f0fa5effb9071e48db2423bcac7a11" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-1080-RAK-RPT ↗</a><br>
+            <span class="mono">250b3c5b7f17…</span>
           </td>
-          <td data-sort="0"><span class="pill down">Down</span></td>
-          <td data-sort="92.0">92.0 h</td>
-          <td data-sort="1584">1584</td>
-          <td data-sort="11.63"><strong>11.63</strong></td>
-          <td data-sort="16">16</td>
-          <td data-sort="-3 pkts">-3 pkts</td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="1382">1382</td>
+          <td data-sort="17.5"><strong>17.5</strong></td>
+          <td data-sort="12">12</td>
+          <td data-sort="-4 pkts">-4 pkts</td>
         </tr>
         
         <tr>
@@ -327,23 +349,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="1414">1414</td>
-          <td data-sort="11.47"><strong>11.47</strong></td>
-          <td data-sort="27">27</td>
-          <td data-sort="+1 pkts">+1 pkts</td>
-        </tr>
-        
-        <tr>
-          <td data-sort="be-bru-1080-rak-rpt">
-            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/250b3c5b7f17dccaadc9929dd8f4a783b6f0fa5effb9071e48db2423bcac7a11" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-1080-RAK-RPT ↗</a><br>
-            <span class="mono">250b3c5b7f17…</span>
-          </td>
-          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.0">0.0 h</td>
-          <td data-sort="1390">1390</td>
-          <td data-sort="11.44"><strong>11.44</strong></td>
-          <td data-sort="12">12</td>
-          <td data-sort="-5 pkts">-5 pkts</td>
+          <td data-sort="1379">1379</td>
+          <td data-sort="17.47"><strong>17.47</strong></td>
+          <td data-sort="26">26</td>
+          <td data-sort="-3 pkts">-3 pkts</td>
         </tr>
         
         <tr>
@@ -352,11 +361,11 @@
             <span class="mono">c41c24f476a6…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.4">0.4 h</td>
-          <td data-sort="1322">1322</td>
-          <td data-sort="11.37"><strong>11.37</strong></td>
-          <td data-sort="27">27</td>
-          <td data-sort="-11 pkts">-11 pkts</td>
+          <td data-sort="0.9">0.9 h</td>
+          <td data-sort="1309">1309</td>
+          <td data-sort="16.93"><strong>16.93</strong></td>
+          <td data-sort="29">29</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
         </tr>
         
         <tr>
@@ -366,10 +375,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="1297">1297</td>
-          <td data-sort="11.34"><strong>11.34</strong></td>
-          <td data-sort="15">15</td>
-          <td data-sort="+1 pkts">+1 pkts</td>
+          <td data-sort="1285">1285</td>
+          <td data-sort="16.74"><strong>16.74</strong></td>
+          <td data-sort="17">17</td>
+          <td data-sort="-3 pkts">-3 pkts</td>
         </tr>
         
         <tr>
@@ -378,11 +387,11 @@
             <span class="mono">edd5d5fe8e1b…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="1.0">1.0 h</td>
-          <td data-sort="1214">1214</td>
-          <td data-sort="11.25"><strong>11.25</strong></td>
-          <td data-sort="23">23</td>
-          <td data-sort="-16 pkts">-16 pkts</td>
+          <td data-sort="1.5">1.5 h</td>
+          <td data-sort="1206">1206</td>
+          <td data-sort="16.1"><strong>16.1</strong></td>
+          <td data-sort="24">24</td>
+          <td data-sort="+5 pkts">+5 pkts</td>
         </tr>
         
         <tr>
@@ -392,10 +401,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="1178">1178</td>
-          <td data-sort="11.2"><strong>11.2</strong></td>
+          <td data-sort="1174">1174</td>
+          <td data-sort="15.84"><strong>15.84</strong></td>
           <td data-sort="24">24</td>
-          <td data-sort="-21 pkts">-21 pkts</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
         </tr>
         
         <tr>
@@ -404,11 +413,11 @@
             <span class="mono">0431fef468d5…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="1.0">1.0 h</td>
-          <td data-sort="1110">1110</td>
-          <td data-sort="11.12"><strong>11.12</strong></td>
+          <td data-sort="1.5">1.5 h</td>
+          <td data-sort="1102">1102</td>
+          <td data-sort="15.24"><strong>15.24</strong></td>
           <td data-sort="12">12</td>
-          <td data-sort="-21 pkts">-21 pkts</td>
+          <td data-sort="-4 pkts">-4 pkts</td>
         </tr>
         
         <tr>
@@ -418,10 +427,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="1005">1005</td>
-          <td data-sort="10.97"><strong>10.97</strong></td>
-          <td data-sort="19">19</td>
-          <td data-sort="+8 pkts">+8 pkts</td>
+          <td data-sort="1022">1022</td>
+          <td data-sort="14.56"><strong>14.56</strong></td>
+          <td data-sort="18">18</td>
+          <td data-sort="+5 pkts">+5 pkts</td>
         </tr>
         
         <tr>
@@ -430,11 +439,11 @@
             <span class="mono">deeca1ff4d38…</span>
           </td>
           <td data-sort="0"><span class="pill down">Down</span></td>
-          <td data-sort="118.5">118.5 h</td>
-          <td data-sort="963">963</td>
-          <td data-sort="10.91"><strong>10.91</strong></td>
+          <td data-sort="119.0">119.0 h</td>
+          <td data-sort="968">968</td>
+          <td data-sort="14.09"><strong>14.09</strong></td>
           <td data-sort="28">28</td>
-          <td data-sort="-3 pkts">-3 pkts</td>
+          <td data-sort="+4 pkts">+4 pkts</td>
         </tr>
         
         <tr>
@@ -444,9 +453,9 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
-          <td data-sort="763">763</td>
-          <td data-sort="10.58"><strong>10.58</strong></td>
-          <td data-sort="10">10</td>
+          <td data-sort="732">732</td>
+          <td data-sort="11.91"><strong>11.91</strong></td>
+          <td data-sort="9">9</td>
           <td data-sort="-8 pkts">-8 pkts</td>
         </tr>
         
@@ -456,11 +465,11 @@
             <span class="mono">f1f6518b7fcd…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="1.0">1.0 h</td>
-          <td data-sort="714">714</td>
-          <td data-sort="10.48"><strong>10.48</strong></td>
-          <td data-sort="19">19</td>
-          <td data-sort="-20 pkts">-20 pkts</td>
+          <td data-sort="0.3">0.3 h</td>
+          <td data-sort="701">701</td>
+          <td data-sort="11.61"><strong>11.61</strong></td>
+          <td data-sort="18">18</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
         </tr>
         
         <tr>
@@ -469,11 +478,11 @@
             <span class="mono">e3475e5e2811…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="2.7">2.7 h</td>
-          <td data-sort="675">675</td>
-          <td data-sort="10.4"><strong>10.4</strong></td>
-          <td data-sort="26">26</td>
-          <td data-sort="-10 pkts">-10 pkts</td>
+          <td data-sort="0.2">0.2 h</td>
+          <td data-sort="672">672</td>
+          <td data-sort="11.32"><strong>11.32</strong></td>
+          <td data-sort="27">27</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -482,11 +491,11 @@
             <span class="mono">18a63faef401…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.1">0.1 h</td>
-          <td data-sort="654">654</td>
-          <td data-sort="10.36"><strong>10.36</strong></td>
+          <td data-sort="0.2">0.2 h</td>
+          <td data-sort="669">669</td>
+          <td data-sort="11.29"><strong>11.29</strong></td>
           <td data-sort="14">14</td>
-          <td data-sort="+10 pkts">+10 pkts</td>
+          <td data-sort="+3 pkts">+3 pkts</td>
         </tr>
         
         <tr>
@@ -495,11 +504,11 @@
             <span class="mono">915dd5b77f3b…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="7.6">7.6 h</td>
-          <td data-sort="622">622</td>
-          <td data-sort="10.28"><strong>10.28</strong></td>
-          <td data-sort="29">29</td>
-          <td data-sort="-11 pkts">-11 pkts</td>
+          <td data-sort="8.1">8.1 h</td>
+          <td data-sort="626">626</td>
+          <td data-sort="10.86"><strong>10.86</strong></td>
+          <td data-sort="30">30</td>
+          <td data-sort="-1 pkts">-1 pkts</td>
         </tr>
         
         <tr>
@@ -508,11 +517,11 @@
             <span class="mono">936cec72e3d0…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="42.8">42.8 h</td>
-          <td data-sort="559">559</td>
-          <td data-sort="10.13"><strong>10.13</strong></td>
-          <td data-sort="19">19</td>
-          <td data-sort="+2 pkts">+2 pkts</td>
+          <td data-sort="43.3">43.3 h</td>
+          <td data-sort="566">566</td>
+          <td data-sort="10.23"><strong>10.23</strong></td>
+          <td data-sort="18">18</td>
+          <td data-sort="+3 pkts">+3 pkts</td>
         </tr>
         
         <tr>
@@ -521,11 +530,11 @@
             <span class="mono">062a1ab274a8…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.2">0.2 h</td>
-          <td data-sort="552">552</td>
-          <td data-sort="10.11"><strong>10.11</strong></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="550">550</td>
+          <td data-sort="10.06"><strong>10.06</strong></td>
           <td data-sort="32">32</td>
-          <td data-sort="-8 pkts">-8 pkts</td>
+          <td data-sort="+1 pkts">+1 pkts</td>
         </tr>
         
         <tr>
@@ -534,11 +543,11 @@
             <span class="mono">6dc53e7d0d70…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="1.0">1.0 h</td>
-          <td data-sort="545">545</td>
-          <td data-sort="10.09"><strong>10.09</strong></td>
+          <td data-sort="1.5">1.5 h</td>
+          <td data-sort="544">544</td>
+          <td data-sort="10.0"><strong>10.0</strong></td>
           <td data-sort="9">9</td>
-          <td data-sort="-1 pkts">-1 pkts</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -547,11 +556,11 @@
             <span class="mono">02487cd125d4…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="1.0">1.0 h</td>
-          <td data-sort="511">511</td>
-          <td data-sort="10.0"><strong>10.0</strong></td>
-          <td data-sort="21">21</td>
-          <td data-sort="-3 pkts">-3 pkts</td>
+          <td data-sort="1.5">1.5 h</td>
+          <td data-sort="509">509</td>
+          <td data-sort="9.62"><strong>9.62</strong></td>
+          <td data-sort="22">22</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -561,36 +570,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.2">0.2 h</td>
-          <td data-sort="502">502</td>
-          <td data-sort="9.97"><strong>9.97</strong></td>
+          <td data-sort="486">486</td>
+          <td data-sort="9.36"><strong>9.36</strong></td>
           <td data-sort="7">7</td>
-          <td data-sort="-9 pkts">-9 pkts</td>
-        </tr>
-        
-        <tr>
-          <td data-sort="be-spo-konkel-esp-01">
-            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/5a8df17a6b8519b13e9206bdabd24f4a24e9cf76bbea77e5fc7886275d2b72fc" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-SPO-Konkel-ESP-01 ↗</a><br>
-            <span class="mono">5a8df17a6b85…</span>
-          </td>
-          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.0">0.0 h</td>
-          <td data-sort="476">476</td>
-          <td data-sort="9.9"><strong>9.9</strong></td>
-          <td data-sort="21">21</td>
-          <td data-sort="-5 pkts">-5 pkts</td>
-        </tr>
-        
-        <tr>
-          <td data-sort="be-bru-etangsxl">
-            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/9cd4b3d75b4df95f78109126c396aa6223fa3bb126799d31cb101eeafb635e0a" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-EtangsXL ↗</a><br>
-            <span class="mono">9cd4b3d75b4d…</span>
-          </td>
-          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.2">0.2 h</td>
-          <td data-sort="467">467</td>
-          <td data-sort="9.87"><strong>9.87</strong></td>
-          <td data-sort="15">15</td>
-          <td data-sort="-6 pkts">-6 pkts</td>
+          <td data-sort="-3 pkts">-3 pkts</td>
         </tr>
         
         <tr>
@@ -599,11 +582,37 @@
             <span class="mono">fd3514ca5190…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.5">0.5 h</td>
-          <td data-sort="468">468</td>
-          <td data-sort="9.87"><strong>9.87</strong></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="481">481</td>
+          <td data-sort="9.31"><strong>9.31</strong></td>
           <td data-sort="30">30</td>
-          <td data-sort="+6 pkts">+6 pkts</td>
+          <td data-sort="+14 pkts">+14 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-spo-konkel-esp-01">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/5a8df17a6b8519b13e9206bdabd24f4a24e9cf76bbea77e5fc7886275d2b72fc" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-SPO-Konkel-ESP-01 ↗</a><br>
+            <span class="mono">5a8df17a6b85…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="463">463</td>
+          <td data-sort="9.1"><strong>9.1</strong></td>
+          <td data-sort="19">19</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-etangsxl">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/9cd4b3d75b4df95f78109126c396aa6223fa3bb126799d31cb101eeafb635e0a" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-EtangsXL ↗</a><br>
+            <span class="mono">9cd4b3d75b4d…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="454">454</td>
+          <td data-sort="9.0"><strong>9.0</strong></td>
+          <td data-sort="13">13</td>
+          <td data-sort="-2 pkts">-2 pkts</td>
         </tr>
         
         <tr>
@@ -612,11 +621,11 @@
             <span class="mono">ab648627a5f7…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.2">0.2 h</td>
+          <td data-sort="0.4">0.4 h</td>
           <td data-sort="442">442</td>
-          <td data-sort="9.79"><strong>9.79</strong></td>
+          <td data-sort="8.86"><strong>8.86</strong></td>
           <td data-sort="13">13</td>
-          <td data-sort="+7 pkts">+7 pkts</td>
+          <td data-sort="+1 pkts">+1 pkts</td>
         </tr>
         
         <tr>
@@ -625,11 +634,11 @@
             <span class="mono">11706967c54a…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="28.1">28.1 h</td>
-          <td data-sort="421">421</td>
-          <td data-sort="9.72"><strong>9.72</strong></td>
-          <td data-sort="11">11</td>
-          <td data-sort="+3 pkts">+3 pkts</td>
+          <td data-sort="28.6">28.6 h</td>
+          <td data-sort="416">416</td>
+          <td data-sort="8.56"><strong>8.56</strong></td>
+          <td data-sort="9">9</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -638,11 +647,24 @@
             <span class="mono">a122124ec40c…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.1">0.1 h</td>
-          <td data-sort="390">390</td>
-          <td data-sort="9.61"><strong>9.61</strong></td>
-          <td data-sort="21">21</td>
-          <td data-sort="-6 pkts">-6 pkts</td>
+          <td data-sort="0.6">0.6 h</td>
+          <td data-sort="377">377</td>
+          <td data-sort="8.09"><strong>8.09</strong></td>
+          <td data-sort="20">20</td>
+          <td data-sort="-3 pkts">-3 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-lnz-7de-esp-01">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/975786199277e5d477e87d7f30941964b70c0ba5207df56f1f09b0e85e866262" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-LNZ-7DE-ESP-01 ↗</a><br>
+            <span class="mono">975786199277…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="2.8">2.8 h</td>
+          <td data-sort="361">361</td>
+          <td data-sort="7.89"><strong>7.89</strong></td>
+          <td data-sort="7">7</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
         </tr>
         
         <tr>
@@ -651,11 +673,11 @@
             <span class="mono">1d8a9d1cdddc…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="12.7">12.7 h</td>
-          <td data-sort="372">372</td>
-          <td data-sort="9.54"><strong>9.54</strong></td>
+          <td data-sort="13.2">13.2 h</td>
+          <td data-sort="361">361</td>
+          <td data-sort="7.89"><strong>7.89</strong></td>
           <td data-sort="12">12</td>
-          <td data-sort="-2 pkts">-2 pkts</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -665,22 +687,9 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.1">0.1 h</td>
-          <td data-sort="369">369</td>
-          <td data-sort="9.53"><strong>9.53</strong></td>
-          <td data-sort="21">21</td>
-          <td data-sort="-17 pkts">-17 pkts</td>
-        </tr>
-        
-        <tr>
-          <td data-sort="be-lnz-7de-esp-01">
-            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/975786199277e5d477e87d7f30941964b70c0ba5207df56f1f09b0e85e866262" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-LNZ-7DE-ESP-01 ↗</a><br>
-            <span class="mono">975786199277…</span>
-          </td>
-          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="2.3">2.3 h</td>
-          <td data-sort="361">361</td>
-          <td data-sort="9.5"><strong>9.5</strong></td>
-          <td data-sort="7">7</td>
+          <td data-sort="358">358</td>
+          <td data-sort="7.86"><strong>7.86</strong></td>
+          <td data-sort="20">20</td>
           <td data-sort="-1 pkts">-1 pkts</td>
         </tr>
         
@@ -690,11 +699,11 @@
             <span class="mono">9442fbc9abc6…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.0">0.0 h</td>
-          <td data-sort="325">325</td>
-          <td data-sort="9.35"><strong>9.35</strong></td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="327">327</td>
+          <td data-sort="7.46"><strong>7.46</strong></td>
           <td data-sort="15">15</td>
-          <td data-sort="-5 pkts">-5 pkts</td>
+          <td data-sort="+1 pkts">+1 pkts</td>
         </tr>
         
         <tr>
@@ -703,11 +712,11 @@
             <span class="mono">d61336906ddb…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="1.2">1.2 h</td>
-          <td data-sort="305">305</td>
-          <td data-sort="9.26"><strong>9.26</strong></td>
-          <td data-sort="27">27</td>
-          <td data-sort="-1 pkts">-1 pkts</td>
+          <td data-sort="1.7">1.7 h</td>
+          <td data-sort="295">295</td>
+          <td data-sort="7.05"><strong>7.05</strong></td>
+          <td data-sort="26">26</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -716,11 +725,11 @@
             <span class="mono">a5345eb98d76…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.2">0.2 h</td>
-          <td data-sort="280">280</td>
-          <td data-sort="9.13"><strong>9.13</strong></td>
+          <td data-sort="0.7">0.7 h</td>
+          <td data-sort="277">277</td>
+          <td data-sort="6.8"><strong>6.8</strong></td>
           <td data-sort="11">11</td>
-          <td data-sort="+1 pkts">+1 pkts</td>
+          <td data-sort="-1 pkts">-1 pkts</td>
         </tr>
         
         <tr>
@@ -731,9 +740,9 @@
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.0">0.0 h</td>
           <td data-sort="259">259</td>
-          <td data-sort="9.02"><strong>9.02</strong></td>
+          <td data-sort="6.56"><strong>6.56</strong></td>
           <td data-sort="10">10</td>
-          <td data-sort="+1 pkts">+1 pkts</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -742,11 +751,11 @@
             <span class="mono">9c05d2d0f429…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="3.5">3.5 h</td>
-          <td data-sort="251">251</td>
-          <td data-sort="8.98"><strong>8.98</strong></td>
-          <td data-sort="15">15</td>
-          <td data-sort="unchanged">Unchanged</td>
+          <td data-sort="0.2">0.2 h</td>
+          <td data-sort="252">252</td>
+          <td data-sort="6.46"><strong>6.46</strong></td>
+          <td data-sort="14">14</td>
+          <td data-sort="-1 pkts">-1 pkts</td>
         </tr>
         
         <tr>
@@ -755,11 +764,11 @@
             <span class="mono">e9cc33a52f15…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="2.5">2.5 h</td>
-          <td data-sort="237">237</td>
-          <td data-sort="8.89"><strong>8.89</strong></td>
-          <td data-sort="15">15</td>
-          <td data-sort="-38 pkts">-38 pkts</td>
+          <td data-sort="0.1">0.1 h</td>
+          <td data-sort="230">230</td>
+          <td data-sort="6.14"><strong>6.14</strong></td>
+          <td data-sort="14">14</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -768,11 +777,11 @@
             <span class="mono">bbe1760a6ca4…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="5.2">5.2 h</td>
-          <td data-sort="225">225</td>
-          <td data-sort="8.82"><strong>8.82</strong></td>
-          <td data-sort="13">13</td>
-          <td data-sort="-2 pkts">-2 pkts</td>
+          <td data-sort="5.8">5.8 h</td>
+          <td data-sort="223">223</td>
+          <td data-sort="6.04"><strong>6.04</strong></td>
+          <td data-sort="14">14</td>
+          <td data-sort="+1 pkts">+1 pkts</td>
         </tr>
         
         <tr>
@@ -781,24 +790,11 @@
             <span class="mono">d214f3425f6a…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.2">0.2 h</td>
-          <td data-sort="209">209</td>
-          <td data-sort="8.71"><strong>8.71</strong></td>
-          <td data-sort="13">13</td>
-          <td data-sort="+3 pkts">+3 pkts</td>
-        </tr>
-        
-        <tr>
-          <td data-sort="be-bru-xl-zqx">
-            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/cc5c0db768e771c628903012d7a5ff225e8d6018804ba6844c7ac42add02f269" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-XL-ZQX ↗</a><br>
-            <span class="mono">cc5c0db768e7…</span>
-          </td>
-          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="11.4">11.4 h</td>
-          <td data-sort="204">204</td>
-          <td data-sort="8.68"><strong>8.68</strong></td>
-          <td data-sort="11">11</td>
-          <td data-sort="+5 pkts">+5 pkts</td>
+          <td data-sort="0.7">0.7 h</td>
+          <td data-sort="208">208</td>
+          <td data-sort="5.82"><strong>5.82</strong></td>
+          <td data-sort="12">12</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -807,24 +803,24 @@
             <span class="mono">20d058c9dedc…</span>
           </td>
           <td data-sort="0"><span class="pill down">Down</span></td>
-          <td data-sort="87.9">87.9 h</td>
-          <td data-sort="204">204</td>
-          <td data-sort="8.68"><strong>8.68</strong></td>
+          <td data-sort="88.4">88.4 h</td>
+          <td data-sort="206">206</td>
+          <td data-sort="5.79"><strong>5.79</strong></td>
           <td data-sort="11">11</td>
-          <td data-sort="+4 pkts">+4 pkts</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
         </tr>
         
         <tr>
-          <td data-sort="be-bru-sab-comhaire🌞">
-            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/1082c0ae3e2bf4c60957384ce9687200dcad5857d60d1461cd5164d1f635d836" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-SAB-COMHAIRE🌞 ↗</a><br>
-            <span class="mono">1082c0ae3e2b…</span>
+          <td data-sort="be-bru-xl-zqx">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/cc5c0db768e771c628903012d7a5ff225e8d6018804ba6844c7ac42add02f269" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-XL-ZQX ↗</a><br>
+            <span class="mono">cc5c0db768e7…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.1">0.1 h</td>
-          <td data-sort="199">199</td>
-          <td data-sort="8.64"><strong>8.64</strong></td>
-          <td data-sort="8">8</td>
-          <td data-sort="-39 pkts">-39 pkts</td>
+          <td data-sort="11.9">11.9 h</td>
+          <td data-sort="205">205</td>
+          <td data-sort="5.77"><strong>5.77</strong></td>
+          <td data-sort="10">10</td>
+          <td data-sort="-3 pkts">-3 pkts</td>
         </tr>
         
         <tr>
@@ -833,11 +829,11 @@
             <span class="mono">ec8f0c68d43c…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.1">0.1 h</td>
-          <td data-sort="175">175</td>
-          <td data-sort="8.46"><strong>8.46</strong></td>
-          <td data-sort="12">12</td>
-          <td data-sort="-17 pkts">-17 pkts</td>
+          <td data-sort="0.5">0.5 h</td>
+          <td data-sort="178">178</td>
+          <td data-sort="5.35"><strong>5.35</strong></td>
+          <td data-sort="14">14</td>
+          <td data-sort="-3 pkts">-3 pkts</td>
         </tr>
         
         <tr>
@@ -847,10 +843,10 @@
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
           <td data-sort="0.1">0.1 h</td>
-          <td data-sort="172">172</td>
-          <td data-sort="8.43"><strong>8.43</strong></td>
-          <td data-sort="12">12</td>
-          <td data-sort="-3 pkts">-3 pkts</td>
+          <td data-sort="169">169</td>
+          <td data-sort="5.21"><strong>5.21</strong></td>
+          <td data-sort="11">11</td>
+          <td data-sort="+4 pkts">+4 pkts</td>
         </tr>
         
         <tr>
@@ -859,24 +855,24 @@
             <span class="mono">53f269011164…</span>
           </td>
           <td data-sort="1"><span class="pill stale">Stale</span></td>
-          <td data-sort="57.2">57.2 h</td>
-          <td data-sort="160">160</td>
-          <td data-sort="8.33"><strong>8.33</strong></td>
-          <td data-sort="18">18</td>
-          <td data-sort="+1 pkts">+1 pkts</td>
+          <td data-sort="57.7">57.7 h</td>
+          <td data-sort="154">154</td>
+          <td data-sort="4.96"><strong>4.96</strong></td>
+          <td data-sort="16">16</td>
+          <td data-sort="-1 pkts">-1 pkts</td>
         </tr>
         
         <tr>
-          <td data-sort="be-bru-green treize🌞">
-            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/0a89fee0df1a5abd5b4a1ccfdc96581602ce5b6d969bf0ff2961d2ea1d7d4c93" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Green Treize🌞 ↗</a><br>
-            <span class="mono">0a89fee0df1a…</span>
+          <td data-sort="be-bru-sab-comhaire🌞">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/1082c0ae3e2bf4c60957384ce9687200dcad5857d60d1461cd5164d1f635d836" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-SAB-COMHAIRE🌞 ↗</a><br>
+            <span class="mono">1082c0ae3e2b…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.2">0.2 h</td>
-          <td data-sort="114">114</td>
-          <td data-sort="7.85"><strong>7.85</strong></td>
-          <td data-sort="5">5</td>
-          <td data-sort="+22 pkts">+22 pkts</td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="141">141</td>
+          <td data-sort="4.74"><strong>4.74</strong></td>
+          <td data-sort="8">8</td>
+          <td data-sort="-24 pkts">-24 pkts</td>
         </tr>
         
         <tr>
@@ -885,24 +881,11 @@
             <span class="mono">48db0748548d…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="7.6">7.6 h</td>
-          <td data-sort="111">111</td>
-          <td data-sort="7.81"><strong>7.81</strong></td>
-          <td data-sort="11">11</td>
-          <td data-sort="-6 pkts">-6 pkts</td>
-        </tr>
-        
-        <tr>
-          <td data-sort="be-bru-stalle">
-            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/57a11e0e6985cad0483d825caa9bfc38cc4a301950cc880039c7369b038d87ce" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Stalle ↗</a><br>
-            <span class="mono">57a11e0e6985…</span>
-          </td>
-          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="4.6">4.6 h</td>
-          <td data-sort="104">104</td>
-          <td data-sort="7.71"><strong>7.71</strong></td>
-          <td data-sort="5">5</td>
-          <td data-sort="-4 pkts">-4 pkts</td>
+          <td data-sort="8.1">8.1 h</td>
+          <td data-sort="105">105</td>
+          <td data-sort="4.09"><strong>4.09</strong></td>
+          <td data-sort="10">10</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -911,10 +894,36 @@
             <span class="mono">3bad2663e18b…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="0.5">0.5 h</td>
+          <td data-sort="0.0">0.0 h</td>
+          <td data-sort="100">100</td>
+          <td data-sort="3.99"><strong>3.99</strong></td>
+          <td data-sort="10">10</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-stalle">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/57a11e0e6985cad0483d825caa9bfc38cc4a301950cc880039c7369b038d87ce" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Stalle ↗</a><br>
+            <span class="mono">57a11e0e6985…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="5.1">5.1 h</td>
           <td data-sort="98">98</td>
-          <td data-sort="7.63"><strong>7.63</strong></td>
-          <td data-sort="11">11</td>
+          <td data-sort="3.95"><strong>3.95</strong></td>
+          <td data-sort="5">5</td>
+          <td data-sort="-1 pkts">-1 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-green treize🌞">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/0a89fee0df1a5abd5b4a1ccfdc96581602ce5b6d969bf0ff2961d2ea1d7d4c93" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Green Treize🌞 ↗</a><br>
+            <span class="mono">0a89fee0df1a…</span>
+          </td>
+          <td data-sort="2"><span class="pill healthy">Healthy</span></td>
+          <td data-sort="0.7">0.7 h</td>
+          <td data-sort="90">90</td>
+          <td data-sort="3.79"><strong>3.79</strong></td>
+          <td data-sort="5">5</td>
           <td data-sort="unchanged">Unchanged</td>
         </tr>
         
@@ -924,11 +933,11 @@
             <span class="mono">24b0374fd465…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="1.5">1.5 h</td>
+          <td data-sort="2.0">2.0 h</td>
           <td data-sort="85">85</td>
-          <td data-sort="7.43"><strong>7.43</strong></td>
+          <td data-sort="3.69"><strong>3.69</strong></td>
           <td data-sort="5">5</td>
-          <td data-sort="+3 pkts">+3 pkts</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -937,10 +946,10 @@
             <span class="mono">d19feb625e7c…</span>
           </td>
           <td data-sort="0"><span class="pill down">Down</span></td>
-          <td data-sort="82.4">82.4 h</td>
+          <td data-sort="82.9">82.9 h</td>
           <td data-sort="68">68</td>
-          <td data-sort="7.11"><strong>7.11</strong></td>
-          <td data-sort="3">3</td>
+          <td data-sort="3.33"><strong>3.33</strong></td>
+          <td data-sort="4">4</td>
           <td data-sort="unchanged">Unchanged</td>
         </tr>
         
@@ -950,11 +959,11 @@
             <span class="mono">410d7320ebf1…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="10.4">10.4 h</td>
-          <td data-sort="53">53</td>
-          <td data-sort="6.75"><strong>6.75</strong></td>
-          <td data-sort="9">9</td>
-          <td data-sort="-3 pkts">-3 pkts</td>
+          <td data-sort="10.9">10.9 h</td>
+          <td data-sort="56">56</td>
+          <td data-sort="3.05"><strong>3.05</strong></td>
+          <td data-sort="7">7</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
         </tr>
         
         <tr>
@@ -963,11 +972,11 @@
             <span class="mono">b14080d08446…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="5.6">5.6 h</td>
-          <td data-sort="51">51</td>
-          <td data-sort="6.7"><strong>6.7</strong></td>
+          <td data-sort="6.1">6.1 h</td>
+          <td data-sort="49">49</td>
+          <td data-sort="2.88"><strong>2.88</strong></td>
           <td data-sort="6">6</td>
-          <td data-sort="-1 pkts">-1 pkts</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -976,24 +985,11 @@
             <span class="mono">850c7a7c4ab3…</span>
           </td>
           <td data-sort="2"><span class="pill healthy">Healthy</span></td>
-          <td data-sort="6.7">6.7 h</td>
+          <td data-sort="7.2">7.2 h</td>
           <td data-sort="41">41</td>
-          <td data-sort="6.39"><strong>6.39</strong></td>
-          <td data-sort="4">4</td>
-          <td data-sort="-1 pkts">-1 pkts</td>
-        </tr>
-        
-        <tr>
-          <td data-sort="be-bru-dillens">
-            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/f66fffb8e3658e68219b79fb00de24867975c9a322a07329d48f52cf9d694df8" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Dillens ↗</a><br>
-            <span class="mono">f66fffb8e365…</span>
-          </td>
-          <td data-sort="0"><span class="pill down">Down</span></td>
-          <td data-sort="141.2">141.2 h</td>
-          <td data-sort="38">38</td>
-          <td data-sort="6.29"><strong>6.29</strong></td>
+          <td data-sort="2.68"><strong>2.68</strong></td>
           <td data-sort="5">5</td>
-          <td data-sort="+1 pkts">+1 pkts</td>
+          <td data-sort="unchanged">Unchanged</td>
         </tr>
         
         <tr>
@@ -1002,11 +998,24 @@
             <span class="mono">3d3fe460fd98…</span>
           </td>
           <td data-sort="1"><span class="pill stale">Stale</span></td>
-          <td data-sort="68.7">68.7 h</td>
-          <td data-sort="37">37</td>
-          <td data-sort="6.25"><strong>6.25</strong></td>
+          <td data-sort="69.2">69.2 h</td>
+          <td data-sort="40">40</td>
+          <td data-sort="2.65"><strong>2.65</strong></td>
           <td data-sort="9">9</td>
-          <td data-sort="-2 pkts">-2 pkts</td>
+          <td data-sort="+2 pkts">+2 pkts</td>
+        </tr>
+        
+        <tr>
+          <td data-sort="be-bru-dillens">
+            <a class="node-link" href="https://analyzer.on8ar.eu/#/nodes/f66fffb8e3658e68219b79fb00de24867975c9a322a07329d48f52cf9d694df8" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">BE-BRU-Dillens ↗</a><br>
+            <span class="mono">f66fffb8e365…</span>
+          </td>
+          <td data-sort="0"><span class="pill down">Down</span></td>
+          <td data-sort="141.7">141.7 h</td>
+          <td data-sort="40">40</td>
+          <td data-sort="2.65"><strong>2.65</strong></td>
+          <td data-sort="5">5</td>
+          <td data-sort="+3 pkts">+3 pkts</td>
         </tr>
         
     </tbody>
