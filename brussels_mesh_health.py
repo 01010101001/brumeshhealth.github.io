@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
 Brussels MeshCore Composite Health Index
-Fetches live telemetry from CoreScope (analyzer.on8ar.eu), applies EU 47h advert
-thresholds, weights backbone repeaters by traffic, stores history in SQLite,
-and renders a standalone HTML dashboard with run-over-run evolution.
+Fetches live telemetry from CoreScope (analyzer.on8ar.eu), scores repeaters
+primarily from recent packet path hops and relay activity (90%) with a small
+EU 47h advert health signal (10%), factors recent 1h relay activity into
+repeater weights and rankings, stores history in SQLite, and renders a
+standalone HTML dashboard.
 """
 from __future__ import annotations
 
@@ -64,10 +66,18 @@ BRU_NAME_TOKENS = (
 )
 BRU_STANDALONE_RE = re.compile(r"(?<![A-Z0-9])BRU(?![A-Z0-9])")
 
+# Reactive packet/relay activity thresholds (hours since last observed packet/relay)
+ACTIVE_THRESHOLD_H = 2.0    # <= 2h: Active (1.0)
+QUIET_THRESHOLD_H = 12.0    # 2-12h: Quiet (0.7)
+SILENT_THRESHOLD_H = 24.0   # 12-24h: Silent (0.3), > 24h: Down (0.0)
+
 # European repeater advert cadence = 47 hours (+3h buffer before marking stale)
 EU_ADVERT_INTERVAL_H = 47.0
-STALE_THRESHOLD_H = 50.0   # <= 50h: Healthy (1.0)
-DOWN_THRESHOLD_H = 72.0    # 50-72h: Stale (0.5), > 72h: Down (0.0)
+STALE_THRESHOLD_H = 50.0   # <= 50h: Advert Healthy (1.0)
+DOWN_THRESHOLD_H = 72.0    # 50-72h: Advert Stale (0.5), > 72h: Advert Down (0.0)
+
+PACKET_WEIGHT_SHARE = 0.90
+ADVERT_WEIGHT_SHARE = 0.10
 
 
 # ---------------------------------------------------------------------------
@@ -80,7 +90,7 @@ def fetch_json(endpoint: str, params: dict | None = None, timeout: int = 20):
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "BrusselsMeshHealthMonitor/2.6",
+            "User-Agent": "BrusselsMeshHealthMonitor/3.2",
             "Accept": "application/json",
         },
     )
@@ -232,11 +242,11 @@ def inspect_api_schemas():
         items = extract_list(payload)
         sample = items[0] if items else payload
         print(f"=== {ep} ===")
-        print(json.dumps(sample, indent=2, default=str)[:1500])
+        print(json.dumps(sample, indent=2, default=str)[:2000])
 
 
 # ---------------------------------------------------------------------------
-# 2. Data Collection & Health Calculation
+# 2. Data Collection & Reactive Packet + Advert Health Calculation
 # ---------------------------------------------------------------------------
 def collect_and_score():
     now = datetime.now(timezone.utc)
@@ -255,6 +265,8 @@ def collect_and_score():
     bru_observers = [o for o in observers if in_brussels(o)]
 
     hop_counts: dict[str, int] = {}
+    recent_1h_hops: dict[str, int] = {}
+    last_pkt_seen: dict[str, datetime] = {}
     observer_sets: dict[str, set[str]] = {}
     snr_values: list[float] = []
     hop_lengths: list[int] = []
@@ -268,6 +280,13 @@ def collect_and_score():
     bru_pubkeys.discard("")
     bru_prefixes = {pk[:2] for pk in bru_pubkeys if len(pk) >= 2}
 
+    def record_last_pkt(key: str, dt: datetime | None):
+        if not key or not dt:
+            return
+        prev = last_pkt_seen.get(key)
+        if prev is None or dt > prev:
+            last_pkt_seen[key] = dt
+
     for pkt in packets:
         obs_ids = extract_observer_ids(pkt)
         decoded = parse_json_field(get_first(pkt, ("decoded_json", "decoded")))
@@ -276,6 +295,11 @@ def collect_and_score():
             or get_first(pkt, ("from", "src", "source", "public_key", "publicKey", "sender"))
             or ""
         ).strip().lower()
+
+        pkt_dt = parse_timestamp(
+            get_first(pkt, ("timestamp", "ts", "received_at", "receivedAt", "first_seen", "firstSeen", "created_at"))
+        )
+        pkt_age_h = ((now - pkt_dt).total_seconds() / 3600.0) if pkt_dt else None
 
         raw_path = parse_json_field(get_first(pkt, ("path_json", "path", "hops", "route", "path_hashes", "hop_hashes")))
         if isinstance(raw_path, str):
@@ -312,11 +336,17 @@ def collect_and_score():
                 prefix = hop[:2]
                 if prefix in bru_prefixes:
                     hop_counts[prefix] = hop_counts.get(prefix, 0) + 1
+                    if pkt_age_h is not None and pkt_age_h <= 1.0:
+                        recent_1h_hops[prefix] = recent_1h_hops.get(prefix, 0) + 1
+                    record_last_pkt(prefix, pkt_dt)
                     for oid in obs_ids:
                         observer_sets.setdefault(prefix, set()).add(oid)
 
         if src_pk and src_pk in bru_pubkeys:
             hop_counts[src_pk] = hop_counts.get(src_pk, 0) + 1
+            if pkt_age_h is not None and pkt_age_h <= 1.0:
+                recent_1h_hops[src_pk] = recent_1h_hops.get(src_pk, 0) + 1
+            record_last_pkt(src_pk, pkt_dt)
             for oid in obs_ids:
                 observer_sets.setdefault(src_pk, set()).add(oid)
 
@@ -333,41 +363,90 @@ def collect_and_score():
         prefix = pk[:2]
         name = str(get_first(rpt, ("name", "node_name", "nodeName", "label")) or pk[:8] or "Unnamed")
 
-        last_seen_raw = get_first(
+        # 1) Recent packet/relay activity (primary driver)
+        pkt_candidate_dts = [
+            dt for dt in (
+                last_pkt_seen.get(pk),
+                last_pkt_seen.get(prefix),
+                parse_timestamp(get_first(rpt, ("last_certain_relay", "lastCertainRelay"))),
+                parse_timestamp(get_first(rpt, ("last_relayed", "lastRelayed"))),
+                parse_timestamp(get_first(rpt, ("last_heard", "lastHeard"))),
+                parse_timestamp(get_first(rpt, ("last_seen", "lastSeen", "updated_at", "updatedAt"))),
+            )
+            if dt is not None
+        ]
+        latest_pkt_dt = max(pkt_candidate_dts) if pkt_candidate_dts else None
+        pkt_age_hours = (now - latest_pkt_dt).total_seconds() / 3600.0 if latest_pkt_dt else 999.0
+
+        # 2) EU 47h advert health (minor secondary signal; neutral 1.0 if CoreScope omits advert timestamps)
+        advert_raw = get_first(
             rpt,
             (
+                "last_advert",
+                "lastAdvert",
+                "last_advert_at",
+                "lastAdvertAt",
+                "advert_timestamp",
+                "advertTimestamp",
                 "last_heard",
                 "lastHeard",
                 "last_seen",
                 "lastSeen",
-                "last_advert",
-                "lastAdvert",
-                "updated_at",
-                "updatedAt",
-                "timestamp",
             ),
         )
-        last_seen_dt = parse_timestamp(last_seen_raw)
-        age_hours = (now - last_seen_dt).total_seconds() / 3600.0 if last_seen_dt else 999.0
-
-        if age_hours <= STALE_THRESHOLD_H:
-            status = "Healthy"
-            avail_factor = 1.0
-        elif age_hours <= DOWN_THRESHOLD_H:
-            status = "Stale"
-            avail_factor = 0.5
+        advert_dt = parse_timestamp(advert_raw)
+        if advert_dt is not None:
+            advert_age_hours: float | None = round((now - advert_dt).total_seconds() / 3600.0, 1)
+            if advert_age_hours <= STALE_THRESHOLD_H:
+                advert_status = "Adv OK"
+                advert_factor = 1.0
+            elif advert_age_hours <= DOWN_THRESHOLD_H:
+                advert_status = "Adv Stale"
+                advert_factor = 0.5
+            else:
+                advert_status = "Adv Down"
+                advert_factor = 0.0
         else:
-            status = "Down"
-            avail_factor = 0.0
+            advert_age_hours = None
+            advert_status = "Adv —"
+            advert_factor = 1.0
 
         relay_24h = float(get_first(rpt, ("relay_count_24h", "relayCount24h")) or 0)
-        relay_1h = float(get_first(rpt, ("relay_count_1h", "relayCount1h")) or 0)
+        relay_1h_api = float(get_first(rpt, ("relay_count_1h", "relayCount1h")) or 0)
+        relay_1h_pkt = float(recent_1h_hops.get(pk, 0) + recent_1h_hops.get(prefix, 0))
+        relay_1h = max(relay_1h_api, relay_1h_pkt)
         advert_cnt = float(get_first(rpt, ("advert_count", "advertCount")) or 0)
         recent_hops = float(hop_counts.get(pk, 0) + hop_counts.get(prefix, 0))
         traffic = max(relay_24h, relay_1h * 12.0, advert_cnt) + recent_hops
 
-        # Sublinear power curve so high-volume backbone nodes dominate over low-traffic nodes
-        weight = 1.0 + 0.15 * (max(0.0, traffic) ** 0.65)
+        if latest_pkt_dt is None:
+            status = "Silent" if pkt_age_hours <= SILENT_THRESHOLD_H else "Down"
+            packet_factor = 0.25 if status == "Silent" else 0.0
+        elif pkt_age_hours <= ACTIVE_THRESHOLD_H:
+            status = "Active"
+            packet_factor = 1.0
+        elif pkt_age_hours <= QUIET_THRESHOLD_H:
+            status = "Quiet"
+            packet_factor = 0.7
+            if relay_24h >= 60 and relay_1h == 0:
+                packet_factor = 0.45
+        elif pkt_age_hours <= SILENT_THRESHOLD_H:
+            status = "Silent"
+            packet_factor = 0.3
+        else:
+            status = "Down"
+            packet_factor = 0.0
+
+        avail_factor = round(
+            PACKET_WEIGHT_SHARE * packet_factor + ADVERT_WEIGHT_SHARE * advert_factor,
+            4,
+        )
+        # Weight repeaters by cumulative traffic plus recent 1-hour relay activity
+        weight = (
+            1.0
+            + 0.15 * (max(0.0, traffic) ** 0.65)
+            + 0.35 * (max(0.0, relay_1h) ** 0.75)
+        )
 
         sampled_obs_heard = len(observer_sets.get(pk, set()) | observer_sets.get(prefix, set()))
         if sampled_obs_heard > 0:
@@ -388,19 +467,22 @@ def collect_and_score():
             "pubkey": pk,
             "name": name,
             "status": status,
-            "age_hours": round(age_hours, 1),
+            "advert_status": advert_status,
+            "age_hours": round(pkt_age_hours, 1),
+            "advert_age_hours": advert_age_hours,
             "traffic": int(traffic),
+            "relay_1h": int(relay_1h),
             "weight": round(weight, 2),
             "avail_factor": avail_factor,
             "observers_heard": obs_heard,
             "snr": get_first(rpt, ("snr", "last_snr")),
         })
 
-    repeater_rows.sort(key=lambda r: (r["weight"], -r["age_hours"]), reverse=True)
+    repeater_rows.sort(key=lambda r: (r["weight"], r["relay_1h"], -r["age_hours"]), reverse=True)
 
-    # --- Pillar 1: Traffic-Weighted Repeater Availability (40 pts) ---
+    # --- Pillar 1: Traffic-Weighted Repeater Activity (35 pts) ---
     avail_ratio = (weighted_avail_sum / total_weight) if total_weight > 0 else 0.0
-    score_availability = round(avail_ratio * 40.0, 2)
+    score_availability = round(avail_ratio * 35.0, 2)
 
     # --- Pillar 2: Reachability & Observer Coverage (20 pts) ---
     active_bru_obs = 0
@@ -438,12 +520,12 @@ def collect_and_score():
     flow_ratio = min(packets_1h / hourly_expected, 1.25) / 1.25
     score_volume = round(flow_ratio * 20.0, 2)
 
-    # --- Pillar 4: RF & Path Quality (20 pts) ---
+    # --- Pillar 4: RF & Path Quality (25 pts) ---
     median_snr = round(statistics.median(snr_values), 2) if snr_values else 0.0
     avg_hops = round(statistics.mean(hop_lengths), 2) if hop_lengths else 0.0
     snr_norm = max(0.0, min(1.0, (median_snr + 12.0) / 22.0)) if snr_values else 0.5
     hop_norm = 1.0 if avg_hops <= 3.0 else max(0.3, 1.0 - (avg_hops - 3.0) * 0.15)
-    score_rf = round((0.7 * snr_norm + 0.3 * hop_norm) * 20.0, 2)
+    score_rf = round((0.7 * snr_norm + 0.3 * hop_norm) * 25.0, 2)
 
     composite_score = round(score_availability + score_reachability + score_volume + score_rf, 1)
 
@@ -456,24 +538,24 @@ def collect_and_score():
         r for r in repeater_rows
         if r["status"] == "Down" and r["weight"] >= high_impact_cutoff
     ][:3]
-    stale_meaningful = [
+    silent_meaningful = [
         r for r in repeater_rows
-        if r["status"] == "Stale" and r["weight"] >= high_impact_cutoff
+        if r["status"] in ("Silent", "Quiet") and r["weight"] >= high_impact_cutoff
     ][:3]
-    top_backbone_healthy = [
+    top_backbone_active = [
         r for r in repeater_rows
-        if r["status"] == "Healthy" and r["weight"] >= high_impact_cutoff
+        if r["status"] == "Active" and r["weight"] >= high_impact_cutoff
     ][:3]
 
     if down_meaningful:
         names = ", ".join(f"{r['name']} (w={r['weight']}, {r['age_hours']}h ago)" for r in down_meaningful)
-        drivers.append(("negative", f"Key repeaters down (>72h): {names}"))
-    if stale_meaningful:
-        names = ", ".join(f"{r['name']} ({r['age_hours']}h since advert)" for r in stale_meaningful)
-        drivers.append(("warning", f"Key repeaters past 47h EU advert window (50–72h): {names}"))
-    if top_backbone_healthy:
-        names = ", ".join(f"{r['name']} (w={r['weight']})" for r in top_backbone_healthy)
-        drivers.append(("positive", f"Top backbone repeaters healthy: {names}"))
+        drivers.append(("negative", f"Key repeaters silent >24h on packets/relays: {names}"))
+    if silent_meaningful:
+        names = ", ".join(f"{r['name']} ({r['status'].lower()}, {r['age_hours']}h ago, {r['relay_1h']} rel/1h)" for r in silent_meaningful)
+        drivers.append(("warning", f"Key repeaters slowing down on recent packets: {names}"))
+    if top_backbone_active:
+        names = ", ".join(f"{r['name']} (w={r['weight']}, {r['relay_1h']} rel/1h)" for r in top_backbone_active)
+        drivers.append(("positive", f"Top backbone repeaters actively forwarding: {names}"))
     if redundancy_ratio is not None and bru_repeaters and redundancy_ratio < 0.25:
         drivers.append(
             ("warning", f"Low multi-observer redundancy: only {redundant_repeaters}/{len(bru_repeaters)} repeaters heard by ≥2 observers")
@@ -490,8 +572,8 @@ def collect_and_score():
         "score_rf": score_rf,
         "total_bru_nodes": len(bru_nodes),
         "total_bru_repeaters": len(bru_repeaters),
-        "healthy_repeaters": sum(1 for r in repeater_rows if r["status"] == "Healthy"),
-        "stale_repeaters": sum(1 for r in repeater_rows if r["status"] == "Stale"),
+        "healthy_repeaters": sum(1 for r in repeater_rows if r["status"] in ("Active", "Quiet")),
+        "stale_repeaters": sum(1 for r in repeater_rows if r["status"] == "Silent"),
         "down_repeaters": sum(1 for r in repeater_rows if r["status"] == "Down"),
         "active_observers": active_bru_obs,
         "total_observers": len(bru_observers),
@@ -700,28 +782,78 @@ def render_score_gauge(score: float, prev_score: float | None) -> str:
     """
 
 
+def _format_run_date_label(raw_ts: str) -> str:
+    dt = parse_timestamp(raw_ts)
+    if dt:
+        return dt.strftime("%m-%d %H:%M")
+    clean = str(raw_ts or "").replace("T", " ")
+    return clean[5:16] if len(clean) >= 16 else clean[:16]
+
+
 def render_svg_sparkline(history: list[dict]) -> str:
     if len(history) < 2:
         return "<p class='muted'>Run the script at least twice to see historical trend curves.</p>"
-    w, h, pad = 760, 150, 20
-    scores = [pt["composite_score"] for pt in history]
-    step_x = (w - 2 * pad) / (len(scores) - 1)
-    points = []
+    w, h = 820, 184
+    pad_left, pad_right, pad_top, pad_bottom = 44, 24, 16, 28
+    plot_w = w - pad_left - pad_right
+    plot_h = h - pad_top - pad_bottom
+
+    scores = [max(0.0, min(100.0, float(pt["composite_score"]))) for pt in history]
+    step_x = plot_w / (len(scores) - 1)
+    plot_bottom_y = pad_top + plot_h
+
+    grid_svg = []
+    for tick in (100, 75, 50, 25, 0):
+        y = pad_top + ((100.0 - tick) / 100.0) * plot_h
+        dash = ' stroke-dasharray="4 4"' if tick in (75, 50, 25) else ""
+        grid_svg.append(
+            f'<line x1="{pad_left}" y1="{y:.1f}" x2="{w - pad_right}" y2="{y:.1f}" stroke="#334155" stroke-width="1"{dash}/>'
+            f'<text x="{pad_left - 8}" y="{y + 4:.1f}" text-anchor="end" fill="#94a3b8" font-size="11">{tick}</text>'
+        )
+
+    max_labels = 6
+    stride = max(1, math.ceil((len(scores) - 1) / (max_labels - 1)))
+    tick_indices = list(range(0, len(scores), stride))
+    if tick_indices[-1] != len(scores) - 1:
+        if (len(scores) - 1 - tick_indices[-1]) * step_x < 56 and len(tick_indices) > 1:
+            tick_indices[-1] = len(scores) - 1
+        else:
+            tick_indices.append(len(scores) - 1)
+
+    x_ticks_svg = []
+    for idx in tick_indices:
+        x = pad_left + idx * step_x
+        label_str = html_lib.escape(_format_run_date_label(str(history[idx].get("timestamp", ""))))
+        anchor = "start" if idx == 0 else ("end" if idx == len(scores) - 1 else "middle")
+        x_ticks_svg.append(
+            f'<line x1="{x:.1f}" y1="{plot_bottom_y:.1f}" x2="{x:.1f}" y2="{plot_bottom_y + 4:.1f}" stroke="#64748b" stroke-width="1"/>'
+            f'<text x="{x:.1f}" y="{h - 6}" text-anchor="{anchor}" fill="#94a3b8" font-size="10.5">{label_str}</text>'
+        )
+
+    coords = []
+    dots_svg = []
     for i, sc in enumerate(scores):
-        x = pad + i * step_x
-        y = h - pad - ((sc / 100.0) * (h - 2 * pad))
-        points.append(f"{x:.1f},{y:.1f}")
-    polyline = " ".join(points)
+        x = pad_left + i * step_x
+        y = pad_top + ((100.0 - sc) / 100.0) * plot_h
+        coords.append(f"{x:.1f},{y:.1f}")
+        dots_svg.append(
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" fill="#38bdf8" stroke="#0f172a" stroke-width="1.5">'
+            f'<title>Run {i + 1}: {sc}/100 ({html_lib.escape(str(history[i].get("timestamp", "")))})</title></circle>'
+        )
+
+    polyline = " ".join(coords)
+
     return f"""
-    <svg viewBox="0 0 {w} {h}" class="sparkline">
-      <line x1="{pad}" y1="{h - pad}" x2="{w - pad}" y2="{h - pad}" stroke="#334155" stroke-width="1"/>
-      <line x1="{pad}" y1="{pad}" x2="{w - pad}" y2="{pad}" stroke="#334155" stroke-dasharray="4" stroke-width="1"/>
-      <polyline fill="none" stroke="#38bdf8" stroke-width="3" points="{polyline}" />
+    <svg viewBox="0 0 {w} {h}" class="sparkline" role="img" aria-label="Graduated score evolution across recent runs with dates">
+      {''.join(grid_svg)}
+      {''.join(x_ticks_svg)}
+      <polyline fill="none" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="{polyline}" />
+      {''.join(dots_svg)}
     </svg>
     """
 
 
-STATUS_SORT_RANK = {"Healthy": 2, "Stale": 1, "Down": 0}
+STATUS_SORT_RANK = {"Active": 3, "Quiet": 2, "Silent": 1, "Down": 0}
 
 
 def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
@@ -735,7 +867,8 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
 
     repeater_trs = []
     for r in metrics["repeaters"]:
-        st_cls = r["status"].lower()
+        st_lower = r["status"].lower()
+        st_cls = "healthy" if st_lower in ("active", "quiet") else ("stale" if st_lower == "silent" else "down")
         safe_name = html_lib.escape(r["name"])
         safe_pk_short = html_lib.escape(r["pubkey"][:12])
         safe_delta = html_lib.escape(r.get("delta_note", "—"))
@@ -744,6 +877,7 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
         obs_val = r["observers_heard"]
         obs_display = str(obs_val) if obs_val is not None else "—"
         obs_sort = obs_val if obs_val is not None else -1
+        adv_note = f"{r['advert_age_hours']}h" if r["advert_age_hours"] is not None else "—"
 
         repeater_trs.append(f"""
         <tr>
@@ -751,9 +885,12 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
             <a class="node-link" href="{node_href}" target="_blank" rel="noopener noreferrer" title="Open node details on analyzer.on8ar.eu">{safe_name} ↗</a><br>
             <span class="mono">{safe_pk_short}…</span>
           </td>
-          <td data-sort="{status_rank}"><span class="pill {st_cls}">{html_lib.escape(r['status'])}</span></td>
+          <td data-sort="{status_rank}">
+            <span class="pill {st_cls}">{html_lib.escape(r['status'])}</span><br>
+            <span class="mono">{html_lib.escape(r['advert_status'])} ({html_lib.escape(adv_note)})</span>
+          </td>
           <td data-sort="{r['age_hours']}">{r['age_hours']} h</td>
-          <td data-sort="{r['traffic']}">{r['traffic']}</td>
+          <td data-sort="{r['traffic']}">{r['traffic']} ({r['relay_1h']}/1h)</td>
           <td data-sort="{r['weight']}"><strong>{r['weight']}</strong></td>
           <td data-sort="{obs_sort}">{obs_display}</td>
           <td data-sort="{safe_delta.lower()}">{safe_delta}</td>
@@ -818,7 +955,7 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
   .pill.stale {{ background: #92400e; color: #fde68a; }}
   .pill.down {{ background: #991b1b; color: #fecaca; }}
   .mono {{ font-family: monospace; font-size: 0.8rem; color: #94a3b8; }}
-  .sparkline {{ width: 100%; height: 150px; background: #1e293b; border-radius: 10px; margin-bottom: 24px; }}
+  .sparkline {{ width: 100%; height: 184px; background: #1e293b; border-radius: 10px; margin-bottom: 24px; }}
 </style>
 </head>
 <body>
@@ -830,16 +967,16 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
   <div class="header">
     <div class="header-meta">
       <h1>Brussels MeshCore Composite Health Index</h1>
-      <p>Source: <code>analyzer.on8ar.eu</code> · Radius: {MAX_RADIUS_KM} km · Run UTC: {html_lib.escape(metrics['timestamp'])} · EU Advert Grace: {STALE_THRESHOLD_H}h ({EU_ADVERT_INTERVAL_H}h nominal)</p>
+      <p>Source: <code>analyzer.on8ar.eu</code> · Radius: {MAX_RADIUS_KM} km · Run UTC: {html_lib.escape(metrics['timestamp'])} · Mix: {int(PACKET_WEIGHT_SHARE*100)}% Packet/Relay + {int(ADVERT_WEIGHT_SHARE*100)}% EU {EU_ADVERT_INTERVAL_H}h Advert</p>
     </div>
     {render_score_gauge(score, prev_score)}
   </div>
 
   <div class="grid">
     <div class="card">
-      <h3>Weighted Repeater Availability</h3>
-      <div class="val">{metrics['score_availability']} / 40 {fmt_delta(metrics['score_availability'], prev_run['score_availability'] if prev_run else None)}</div>
-      <p>{metrics['healthy_repeaters']} healthy · {metrics['stale_repeaters']} stale · {metrics['down_repeaters']} down</p>
+      <h3>Weighted Repeater Activity</h3>
+      <div class="val">{metrics['score_availability']} / 35 {fmt_delta(metrics['score_availability'], prev_run['score_availability'] if prev_run else None)}</div>
+      <p>{metrics['healthy_repeaters']} active/quiet · {metrics['stale_repeaters']} silent · {metrics['down_repeaters']} down</p>
     </div>
     <div class="card">
       <h3>Reachability &amp; Observers</h3>
@@ -853,7 +990,7 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
     </div>
     <div class="card">
       <h3>RF &amp; Path Efficiency</h3>
-      <div class="val">{metrics['score_rf']} / 20 {fmt_delta(metrics['score_rf'], prev_run['score_rf'] if prev_run else None)}</div>
+      <div class="val">{metrics['score_rf']} / 25 {fmt_delta(metrics['score_rf'], prev_run['score_rf'] if prev_run else None)}</div>
       <p>Median SNR: {metrics['median_snr']} dB · Avg hops: {metrics['avg_hops']}</p>
     </div>
   </div>
@@ -862,13 +999,13 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
     <summary>How the Total Score Is Calculated (0–100)</summary>
     <div class="methodology-body">
       <p>
-        The composite score is the sum of four weighted pillars covering Brussels repeaters and observers within a <strong>{MAX_RADIUS_KM} km</strong> radius of central Brussels. Repeaters are classified using the European <strong>{EU_ADVERT_INTERVAL_H}h</strong> advert cadence: <strong>Healthy</strong> (&le;{STALE_THRESHOLD_H}h = 1.0), <strong>Stale</strong> ({STALE_THRESHOLD_H}–{DOWN_THRESHOLD_H}h = 0.5), and <strong>Down</strong> (&gt;{DOWN_THRESHOLD_H}h = 0.0), and each repeater is weighted by <code>1 + 0.15 * (traffic ** 0.65)</code> so high-traffic backbone nodes dominate over quiet or idle nodes.
+        The composite score is the sum of four weighted pillars covering Brussels repeaters and observers within a <strong>{MAX_RADIUS_KM} km</strong> radius of central Brussels. Each repeater's activity factor blends <strong>{int(PACKET_WEIGHT_SHARE*100)}%</strong> recent packet/relay activity (<strong>Active</strong> &le;{ACTIVE_THRESHOLD_H}h = 1.0, <strong>Quiet</strong> {ACTIVE_THRESHOLD_H}–{QUIET_THRESHOLD_H}h = 0.7 or 0.45 with 0 relays/1h on busy nodes, <strong>Silent</strong> {QUIET_THRESHOLD_H}–{SILENT_THRESHOLD_H}h = 0.3, <strong>Down</strong> &gt;{SILENT_THRESHOLD_H}h = 0.0) and <strong>{int(ADVERT_WEIGHT_SHARE*100)}%</strong> EU <strong>{EU_ADVERT_INTERVAL_H}h</strong> advert health (&le;{STALE_THRESHOLD_H}h = 1.0, {STALE_THRESHOLD_H}–{DOWN_THRESHOLD_H}h = 0.5, &gt;{DOWN_THRESHOLD_H}h = 0.0, or neutral 1.0 if omitted). Each repeater is weighted by cumulative traffic and recent 1-hour relays via <code>1 + 0.15 * (traffic ** 0.65) + 0.35 * (relay_1h ** 0.75)</code>.
       </p>
       <ul>
-        <li><strong>Weighted Repeater Availability (0–40 pts):</strong> Traffic-weighted average of repeater availability factors (<code>1.0</code> Healthy, <code>0.5</code> Stale, <code>0.0</code> Down) multiplied by 40.</li>
+        <li><strong>Weighted Repeater Activity (0–35 pts):</strong> Traffic- and 1h-relay-weighted average of combined packet/advert repeater factors multiplied by 35.</li>
         <li><strong>Reachability &amp; Observers (0–20 pts):</strong> When per-repeater observer counts are available, 60% share of repeaters heard by &ge;2 observers plus 40% share of active Brussels observers; if observer-per-repeater telemetry is absent in the API payload, falls back to active Brussels observer share, multiplied by 20.</li>
         <li><strong>Packet Volume &amp; Flow (0–20 pts):</strong> Ratio of 1-hour packet volume to the 24-hour hourly average (capped at 1.25&times; baseline), multiplied by 20.</li>
-        <li><strong>RF &amp; Path Efficiency (0–20 pts):</strong> 70% normalized median SNR (mapped from -12 dB to +10 dB) plus 30% hop-count efficiency (full credit up to 3 average hops, gently penalized above 3 hops), multiplied by 20.</li>
+        <li><strong>RF &amp; Path Efficiency (0–25 pts):</strong> 70% normalized median SNR (mapped from -12 dB to +10 dB) plus 30% hop-count efficiency (full credit up to 3 average hops, gently penalized above 3 hops), multiplied by 25.</li>
       </ul>
     </div>
   </details>
@@ -884,9 +1021,9 @@ def generate_html(metrics: dict, prev_run: dict | None, history: list[dict]):
     <thead>
       <tr>
         <th class="sortable" data-col="0" data-type="text">Repeater</th>
-        <th class="sortable" data-col="1" data-type="num">Status (EU 47h Rule)</th>
-        <th class="sortable" data-col="2" data-type="num">Last Seen</th>
-        <th class="sortable" data-col="3" data-type="num">Observed Traffic</th>
+        <th class="sortable" data-col="1" data-type="num">Packet &amp; Advert Status</th>
+        <th class="sortable" data-col="2" data-type="num">Last Packet/Relay</th>
+        <th class="sortable" data-col="3" data-type="num">Traffic (1h Relays)</th>
         <th class="sortable desc" data-col="4" data-type="num">Influence Weight</th>
         <th class="sortable" data-col="5" data-type="num">Observers Hearing</th>
         <th class="sortable" data-col="6" data-type="text">Run Evolution</th>
